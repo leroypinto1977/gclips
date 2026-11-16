@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// gclips installer: `node ~/.gclips/bin/gclips.mjs install` (or npx once public) sets up the tools,
+// gclips installer: `npx github:leroypinto1977/gclips install`, or for a private repo
+// `git clone https://github.com/leroypinto1977/gclips.git ~/.gclips && node ~/.gclips/bin/gclips.mjs install`. Sets up the tools,
 // the code in ~/.gclips and the /gclips skill for Claude Code. Re-run to update.
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync } from "node:fs";

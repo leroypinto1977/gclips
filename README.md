@@ -10,8 +10,15 @@ your Mac and Claude Code does the judging.
 
 Needs a Mac with [Homebrew](https://brew.sh), Node 22 or newer
 (`brew install node`) and [Claude Code](https://claude.com/claude-code).
-The repo is private: ask Leroy to add your GitHub account, sign in to GitHub on
-your Mac (`brew install gh && gh auth login`), then run this in Terminal:
+Then run this in Terminal:
+
+```bash
+npx github:leroypinto1977/gclips install
+```
+
+**If the repo is private** (that command fails with a 404 or "exit 128"), use
+this line instead. Ask the repo owner to add your GitHub account first, and
+sign in to GitHub on your Mac (`brew install gh && gh auth login`):
 
 ```bash
 git clone https://github.com/leroypinto1977/gclips.git ~/.gclips && node ~/.gclips/bin/gclips.mjs install
