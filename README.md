@@ -10,15 +10,17 @@ your Mac and Claude Code does the judging.
 
 Needs a Mac with [Homebrew](https://brew.sh), Node 22 or newer
 (`brew install node`) and [Claude Code](https://claude.com/claude-code).
-Then run this in Terminal:
+The repo is private: ask Leroy to add your GitHub account, sign in to GitHub on
+your Mac (`brew install gh && gh auth login`), then run this in Terminal:
 
 ```bash
-npx github:leroypinto1977/gclips install
+git clone https://github.com/leroypinto1977/gclips.git ~/.gclips && node ~/.gclips/bin/gclips.mjs install
 ```
 
 It checks for the tools it needs (yt-dlp, ffmpeg, whisper-cpp, Python) and
 offers to install any that are missing, downloads gclips into `~/.gclips`, and
-adds the `/gclips` skill to Claude Code. Run the same command again to update.
+adds the `/gclips` skill to Claude Code. To update later:
+`node ~/.gclips/bin/gclips.mjs install`.
 
 ## Use
 
@@ -44,7 +46,7 @@ set `AUTOCLIP_BGM_SHEET` to its URL.
 ## Uninstall
 
 ```bash
-npx github:leroypinto1977/gclips uninstall
+node ~/.gclips/bin/gclips.mjs uninstall
 ```
 
 Your reels in `~/gclips` are kept.

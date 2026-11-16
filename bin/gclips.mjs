@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// gclips installer: `npx github:leroypinto1977/gclips install` sets up the tools,
+// gclips installer: `node ~/.gclips/bin/gclips.mjs install` (or npx once public) sets up the tools,
 // the code in ~/.gclips and the /gclips skill for Claude Code. Re-run to update.
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
@@ -85,7 +85,7 @@ gclips is installed.
 
   Reels are saved in ~/gclips/<video>/final/.
   The first run downloads about 2 GB of speech models; later runs are faster.
-  To update, run this install command again.
+  To update: node ~/.gclips/bin/gclips.mjs install
 `);
 }
 
@@ -101,7 +101,7 @@ async function uninstall() {
 if (cmd === "install" || cmd === "update") await install();
 else if (cmd === "uninstall") await uninstall();
 else
-  console.log(`usage: npx github:leroypinto1977/gclips <command>
+  console.log(`usage: node ~/.gclips/bin/gclips.mjs <command>
 
   install     set up gclips and the /gclips skill for Claude Code (also updates)
   uninstall   remove them (your reels are kept)

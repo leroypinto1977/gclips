@@ -86,7 +86,8 @@ that path.
 Needs `yt-dlp`, `ffmpeg`, `whisper-cli` and `python3` on PATH (`brew install
 yt-dlp ffmpeg whisper-cpp`; the installer does this). If one is missing, or
 `~/.gclips` is not there, tell the user to run the installer:
-`npx github:leroypinto1977/gclips install`.
+`node ~/.gclips/bin/gclips.mjs install` (or, with no `~/.gclips`, the clone
+command in the README).
 
 First runs download, into `~/.cache/autoclip/`, a
 ~570 MB Whisper model, a ~1.1 GB Tamil-capable Whisper model, a small face
