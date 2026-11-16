@@ -1,0 +1,10 @@
+{
+  "name": "gclips",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "autoclip": "cd packages/autoclip && AUTOCLIP_OUT=\"${AUTOCLIP_OUT:-$HOME/gclips}\" tsx src/cli.ts",
+    "test": "cd packages/autoclip && tsx --test \"src/**/*.test.ts\""
+  }
+}
