@@ -1,8 +1,24 @@
 {
   "name": "gclips",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Claude Code skill: /gclips turns a YouTube podcast or video file into finished Instagram Reels",
   "type": "module",
-  "workspaces": ["packages/*"],
+  "bin": {
+    "gclips": "bin/gclips.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leroypinto1977/gclips.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "autoclip": "cd packages/autoclip && AUTOCLIP_OUT=\"${AUTOCLIP_OUT:-$HOME/gclips}\" tsx src/cli.ts",
     "test": "cd packages/autoclip && tsx --test \"src/**/*.test.ts\""

@@ -1,7 +1,7 @@
 ---
 name: gclips
-description: GOAT's podcast clipping system. Turns a YouTube podcast link into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in Thanglish in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Use when the user types /gclips with a YouTube link, pastes a YouTube URL and wants clips, reels, candidates or viral moments, asks to rescore or tune the picks, or asks for a trial run.
-argument-hint: <youtube-url> [number of reels]
+description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in Thanglish in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later. Use when the user types /gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments, asks to preview or export reels, or asks to rescore or tune the picks.
+argument-hint: <link or file> [n] | preview <link or file> [n] | export [video-id] | ask [link or file]
 ---
 
 # gclips
@@ -12,19 +12,51 @@ they care) and only then edit. No API keys: transcription runs locally and
 **you** do the judging. Code lives in `packages/autoclip`; the plan and its
 history in `docs/AUTOCLIP-PLAN.md`.
 
-## `/gclips <link>`: one input, finished reels
+## Commands
 
 Input: `$ARGUMENTS`
 
-When the user gives only a YouTube link, run the whole workflow below without
-stopping for approval: prep, read and score, cut, caption, render, quality
-control, then hand over the finals with each clip's hook, takeaway, scores,
-frame, style and track, and the caveats. Make five reels; if a number follows
-the link, make that many, your own top five named `planned-` and the rest
-`extra-` (`cut <id> --top N --planned 5`). Stop early only for a real blocker:
-a missing tool, a refused download, or a Whisper loop a re-run does not fix.
-Say so before a first run's large downloads, then carry on. Run long stages in
-the background and keep the user posted at each stage.
+Read the first word of the input and do one of these. A "source" is a YouTube
+link or the path of a video file on this computer (landscape 16:9; `prep`
+refuses anything else and says why). `n` is how many reels, five by default.
+
+| Input | Do |
+|---|---|
+| `<source> [n]` | **End to end.** Run the whole workflow below without stopping for approval and hand over finished reels. |
+| `preview <source> [n]` | **Preview first.** The workflow through captions, then `preview` instead of `render`; open the previews and stop. |
+| `export [video-id]` | **Export a preview** as the user left it. No id: the most recently previewed video (`ls -td ~/gclips/*/preview`). |
+| `ask [source]` | **Ask first.** The questions below, then end to end or preview as they choose. |
+| nothing, or anything else | Ask for a source, then the questions. |
+
+With more than five reels, your own top five are named `planned-` and the rest
+`extra-` (`cut <id> --top N --planned 5`). In every mode, stop early only for a
+real blocker: a missing tool, a refused download, a Whisper loop a re-run does
+not fix. Say so before a first run's large downloads, then carry on. Run long
+stages in the background and keep the user posted at each stage.
+
+**The questions** (`ask`, or no source): one AskUserQuestion call, recommended
+option first:
+
+1. How many reels? 5 (recommended), 3, 10.
+2. What do you want back? Finished reels (recommended), or a HyperFrames preview to check and edit first.
+3. Caption style? Let gclips choose per clip (recommended), minimal, kinetic, one of the house styles.
+4. How long? Standard, up to a minute (recommended), or short, 15–30 s.
+
+Their answers override the defaults in the frameworks for this run; a short
+length means picking tighter windows, not cutting a long one short.
+
+**Preview.** After `captions` and writing each `captions.json`, run
+`npm run autoclip -- preview <id>`. It renders each reel's picture (framing,
+push-ins, voice) and builds a HyperFrames project per reel in
+`~/gclips/<id>/preview/<reel>/`, with the captions, hook, graphics and music as
+editable layers over it. Open each one in its own background preview,
+`npx --yes hyperframes@0.9.56 preview <dir> --background --port <3002 + i>`,
+and give the user the URLs. Say they can watch and edit captions, timings and
+music there, and type `/gclips export` when happy. Do not render finals.
+
+**Export.** `npm run autoclip -- export <id>` renders every preview project as
+edited into `~/gclips/<id>/final/` and mixes the music under the voice. Then
+run QUALITY_CONTROL on the finals and hand over.
 
 ## The frameworks: read before you judge
 
@@ -44,32 +76,31 @@ they and your instincts disagree, they win.
 
 ## Where things are
 
-Run every command from the code's root, the folder holding
-`packages/autoclip`: the repository root inside the GoatClippers repo, or
-`~/.gclips` when gclips was set up with its installer. `cd` there first.
-`prep` prints where the video's work folder is: `packages/autoclip/.autoclip/
-<videoId>/` in the GoatClippers repo, `~/gclips/<videoId>/` when installed.
-Finished reels land in its `final/` folder; tell the user that path.
+Run every command from the code's folder, `~/.gclips` (where the installer
+puts it; `cd` there first). Each video's work goes to `~/gclips/<videoId>/`,
+which `prep` prints; finished reels land in its `final/` folder. Tell the user
+that path.
 
 ## Setup
 
 Needs `yt-dlp`, `ffmpeg`, `whisper-cli` and `python3` on PATH (`brew install
-yt-dlp ffmpeg whisper-cpp`; the installer does this). If one is missing, tell
-the user to re-run the installer:
-`curl -fsSL https://raw.githubusercontent.com/leroypinto1977/gclips/main/install.sh | bash`.
+yt-dlp ffmpeg whisper-cpp`; the installer does this). If one is missing, or
+`~/.gclips` is not there, tell the user to run the installer:
+`npx github:leroypinto1977/gclips install`.
 
 First runs download, into `~/.cache/autoclip/`, a
 ~570 MB Whisper model, a ~1.1 GB Tamil-capable Whisper model, a small face
 model and OpenCV; the first `cut` of a video pulls its 4K stream (~1.4 GB an
 hour); the first `render` pulls Remotion's headless Chrome. Say so before a
-first run. Every stage caches in the work folder, so a re-run skips finished stages.
+first run; `preview` and `export` also pull HyperFrames and its Chrome (~150 MB)
+once. Every stage caches in the work folder, so a re-run skips finished stages.
 
 ## The workflow
 
 1. **Prep** (background; a long video takes minutes):
 
    ```bash
-   npm run autoclip -- prep "<url>"
+   npm run autoclip -- prep "<link or file>"
    ```
 
    Tamil mixed with English comes out as a rough English translation: enough
@@ -113,7 +144,8 @@ first run. Every stage caches in the work folder, so a re-run skips finished sta
    word it starts on so it appears when it is said. Follow the speaker's words
    in order; never summarise. No hook card unless the first line needs one.
 
-6. **Render**: `caffeinate -i npm run autoclip -- render <id>` (background;
+6. **Render** (in preview mode, `preview` instead; see Commands):
+   `caffeinate -i npm run autoclip -- render <id>` (background;
    `caffeinate` because a sleeping Mac stalls Remotion for hours). Writes
    `final/`, named `planned-NN-…` for your own top picks and `extra-NN-…` for
    any added because the user asked for more (`cut --planned N`). Changing

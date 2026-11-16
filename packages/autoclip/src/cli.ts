@@ -8,18 +8,24 @@ import { sentences } from "./candidates.ts";
 import { Picks, brief, rank } from "./score.ts";
 import { reelCuts } from "./cut.ts";
 import { captionBrief, renderReels } from "./compose.ts";
+import { buildPreviews, exportPreviews } from "./hyperframes.ts";
+import { readdir } from "node:fs/promises";
 import { exists, fmt, readJson, writeJson } from "./shared.ts";
 import type { Candidate, Sentence, Source, Word } from "./types.ts";
 
 const USAGE = `usage:
-  autoclip prep <youtube-url> [--out DIR] [--lang CODE]
-      download, transcribe locally, write <out>/<id>/brief.md for Claude to score
+  autoclip prep <youtube-url | video-file> [--out DIR] [--lang CODE]
+      download (or link a 16:9 file), transcribe locally, write <out>/<id>/brief.md for Claude to score
   autoclip cut <video-id> [--out DIR] [--top N] [--no-cut]
       read <out>/<id>/picks.json, rank, render the top N as 1080×1920 Reels
   autoclip captions <video-id> [--out DIR]
       transcribe each reel in Tamil, write <out>/<id>/captions.md for Claude to caption
   autoclip render <video-id> [--out DIR]
       draw captions, hook title and zooms over each reel → <out>/<id>/final/
+  autoclip preview <video-id> [--out DIR]
+      each reel as an editable HyperFrames project → <out>/<id>/preview/<reel>/
+  autoclip export <video-id> [--out DIR]
+      render the HyperFrames projects as edited → <out>/<id>/final/
 
   --out     work directory, one subfolder per video id  (default $AUTOCLIP_OUT or .autoclip)
   --lang    spoken language for Whisper, e.g. en, hi    (default auto)
@@ -89,6 +95,17 @@ try {
       console.log();
     }
     console.log(`full detail: ${outPath}`);
+  } else if ((cmd === "preview" || cmd === "export") && arg) {
+    const dir = join(values.out, arg);
+    if (cmd === "preview") {
+      const candidates = await readJson<Candidate[]>(join(dir, "candidates.json"));
+      for (const d of await buildPreviews(candidates, join(dir, "reels"), join(dir, "preview"), log)) console.log(d);
+    } else {
+      const root = join(dir, "preview");
+      if (!(await exists(root))) throw new Error(`no ${root}; run preview first`);
+      const projects = (await readdir(root, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => join(root, e.name)).sort();
+      for (const f of await exportPreviews(projects, join(dir, "final"), log)) console.log(f);
+    }
   } else if ((cmd === "captions" || cmd === "render") && arg) {
     const dir = join(values.out, arg);
     const candidates = await readJson<Candidate[]>(join(dir, "candidates.json"));

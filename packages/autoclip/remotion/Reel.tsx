@@ -4,62 +4,19 @@ import { pushAt, segmentAt, shotsOf, zoomAt, type Cue, type Line, type Word } fr
 import type { Segment } from "../src/types.ts";
 import { Graphics, type GraphicProps } from "./Graphics.tsx";
 import { STYLES, type Style, type StyleDef, type Tier } from "./styles.ts";
+import { GRAPHIC_Y, SHADOW, WIDTH, captionTop, place, type Frame } from "../src/look.ts";
 
-export type Frame = "tall" | "letterbox" | "card" | "crop";
 export type ReelProps = {
   video: string; duration: number; hook: string; lines: Line[]; cues: Cue[]; style: Style;
   /** How the 16:9 edit sits in the 9:16 frame. */
   frame: Frame;
   segments: Segment[];
   graphics?: GraphicProps[];
+  /** Picture only: no captions, hook or graphics (the HyperFrames preview draws those). */
+  bare?: boolean;
 };
 
-/** Usable text width on a 1080 frame, clear of the right rail. */
-const WIDTH = 940;
-const SHADOW = "0 2px 4px rgba(0,0,0,0.55), 0 8px 26px rgba(0,0,0,0.45)";
-/** The edit is 16:9. */
-const ASPECT = 16 / 9;
-
-type Box = { left: number; top: number; width: number; height: number; radius: number };
-/**
- * Where the picture sits and how the 16:9 edit fills it. Tall (the default) is
- * a 4:5 picture, the size a Reel fills on a phone, held on the speaker; card is
- * a rounded square on the speaker; crop fills the whole frame; letterbox keeps
- * the whole 16:9 shot on black. A wide shot or split screen, whose faces would
- * not fit a crop, is always shown whole: cropping its centre showed half of
- * each person and the divider between them.
- */
-function place(frame: Frame, seg: Segment | undefined): { box: Box; video: { left: number; width: number; height: number }; faceX: number } {
-  const faceX = seg?.kind === "crop" ? seg.x : 0.5;
-  const hold = (boxW: number, boxH: number) => {
-    const width = boxH * ASPECT;
-    return { left: Math.min(0, Math.max(boxW - width, boxW / 2 - faceX * width)), width, height: boxH };
-  };
-  const wide = seg?.kind === "fit";
-  if (frame === "tall" && !wide) return { box: { left: 0, top: 285, width: 1080, height: 1350, radius: 0 }, video: hold(1080, 1350), faceX };
-  if (frame === "card" && !wide) return { box: { left: 60, top: 400, width: 960, height: 960, radius: 44 }, video: hold(960, 960), faceX };
-  if (frame === "crop" && !wide) return { box: { left: 0, top: 0, width: 1080, height: 1920, radius: 0 }, video: hold(1080, 1920), faceX };
-  const height = Math.round(1080 / ASPECT);
-  return { box: { left: 0, top: Math.round((1920 - height) / 2), width: 1080, height, radius: 0 }, video: { left: 0, width: 1080, height }, faceX };
-}
-
-/**
- * Where a caption phrase sits: below the speaker's chin, never on the face. In
- * a letterbox the band is too short to fit text under a face, so captions go in
- * the black below it. Otherwise: under the chin with a gap, no higher than 55%
- * down the picture, and leaving room for two rows before the picture ends.
- */
-function captionTop(frame: Frame, seg: Segment | undefined): number {
-  const { box } = place(frame, seg);
-  if (frame === "letterbox" || seg?.kind === "fit") return box.top + box.height + 48;
-  const chin = box.top + (seg?.y ?? 0.55) * box.height;
-  return Math.round(Math.min(box.top + box.height - 250, Math.max(chin + 60, box.top + box.height * 0.55)));
-}
-
-/** Where the story graphics sit: in the space above the picture, or high on it when the picture fills the frame. */
-const GRAPHIC_Y: Record<Frame, number> = { tall: 150, card: 215, letterbox: 470, crop: 300 };
-
-export const Reel = ({ video, hook, lines, cues, style, frame: framing, segments, graphics = [] }: ReelProps) => {
+export const Reel = ({ video, hook, lines, cues, style, frame: framing, segments, graphics = [], bare = false }: ReelProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -86,9 +43,13 @@ export const Reel = ({ video, hook, lines, cues, style, frame: framing, segments
         <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%)" }} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.45) 100%)" }} />
       </div>
-      {hook ? <Hook text={hook} tier={s.hook} frame={frame} fps={fps} /> : null}
-      <Graphics items={graphics} t={t} fps={fps} y={GRAPHIC_Y[framing]} />
-      <Caption lines={lines} t={t} fps={fps} styleName={style} topAt={(time) => captionTop(framing, segmentAt(segments, time))} />
+      {bare ? null : (
+        <>
+          {hook ? <Hook text={hook} tier={s.hook} frame={frame} fps={fps} /> : null}
+          <Graphics items={graphics} t={t} fps={fps} y={GRAPHIC_Y[framing]} />
+          <Caption lines={lines} t={t} fps={fps} styleName={style} topAt={(time) => captionTop(framing, segmentAt(segments, time))} />
+        </>
+      )}
     </AbsoluteFill>
   );
 };

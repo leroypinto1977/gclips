@@ -47,7 +47,7 @@ const STYLE_NOTES: Record<Style, string> = {
   autography: "Autography + Europa Grotesk SH Bold. Signature-script lead-in over bold red caps. Product, tech, announcements, calls to action.",
 };
 
-const stem = (c: Candidate) => c.cutFile!.replace(/\.mp4$/, "");
+export const stem = (c: Candidate) => c.cutFile!.replace(/\.mp4$/, "");
 
 /** Tamil chunks for every rendered reel, cached beside it, plus one brief for Claude to caption them all from. */
 export async function captionBrief(source: Source, candidates: Candidate[], words: Word[], log: (line: string) => void): Promise<string> {
@@ -119,6 +119,37 @@ export async function reelProps(c: Candidate) {
   return { props, bgm, energy };
 }
 
+/** The Remotion bundle that draws reels, served from the folder holding the cuts. */
+export async function bundleReel(reelsDir: string, log: (line: string) => void): Promise<string> {
+  const { bundle } = await import("@remotion/bundler");
+  log("bundling the composition");
+  return bundle({ entryPoint: join(import.meta.dirname, "..", "remotion", "index.ts"), publicDir: reelsDir });
+}
+
+type Props = Awaited<ReturnType<typeof reelProps>>["props"] & { bare?: boolean };
+
+/** Render one reel unless `out` is newer than the clip's captions (which set the text and the punch-in zooms). */
+export async function renderReel(c: Candidate, serveUrl: string, inputProps: Props, out: string, log: (line: string) => void): Promise<void> {
+  const { stat } = await import("node:fs/promises");
+  const fresh = await stat(out).then((v) => stat(`${stem(c)}.captions.json`).then((cap) => v.mtimeMs > cap.mtimeMs), () => false);
+  if (fresh) return;
+  const { renderMedia, selectComposition } = await import("@remotion/renderer");
+  log(`rendering #${c.rank}${inputProps.bare ? " (picture only)" : ""}: ${inputProps.frame}, ${inputProps.style} (${inputProps.lines.length} phrases, ${inputProps.cues.filter((q) => q.kind === "in").length} punch-ins)`);
+  const composition = await selectComposition({ serveUrl, id: "Reel", inputProps });
+  await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: out, inputProps, crf: 18, pixelFormat: "yuv420p", audioBitrate: "192k" });
+}
+
+/** planned-01-…, extra-06-…: the finals say which clips Claude chose and which were added on request. */
+export const finalName = (c: Candidate) => `${c.origin ?? "planned"}-${basename(c.cutFile!, ".mp4")}`;
+
+/** The clip's BGM track file and where in it the music starts. */
+export async function clipMusic(c: Candidate, bgm: number, energy: (typeof ENERGIES)[number], duration: number, log: (line: string) => void) {
+  const track = (await loadBank()).find((t: Track) => t.n === bgm);
+  if (!track) throw new Error(`${stem(c)}.captions.json: bgm row ${bgm} is not in the BGM sheet`);
+  const file = await fetchTrack(track);
+  return { track, file, start: await musicStart(file, duration, energy, log, track.name) };
+}
+
 /**
  * Finished Reels into `outDir`: the reframed cut with captions, hook and zooms
  * drawn over it by Remotion, then the clip's BGM mixed under it. The voice-only
@@ -126,39 +157,26 @@ export async function reelProps(c: Candidate) {
  * re-running only re-mixes the music, which takes seconds.
  */
 export async function renderReels(candidates: Candidate[], reelsDir: string, outDir: string, log: (line: string) => void): Promise<string[]> {
-  const { bundle } = await import("@remotion/bundler");
-  const { renderMedia, selectComposition } = await import("@remotion/renderer");
-  const { mkdir, stat } = await import("node:fs/promises");
+  const { mkdir } = await import("node:fs/promises");
   await mkdir(outDir, { recursive: true });
-  const bank = await loadBank();
   await warnStandIns(candidates, log);
-  log("bundling the composition");
-  const serveUrl = await bundle({ entryPoint: join(import.meta.dirname, "..", "remotion", "index.ts"), publicDir: reelsDir });
+  const serveUrl = await bundleReel(reelsDir, log);
   const files: string[] = [];
   for (const c of candidates) {
-    // planned-01-…, extra-06-…: the finals say which clips Claude chose and which were added on request.
-    const out = join(outDir, `${c.origin ?? "planned"}-${basename(c.cutFile!)}`);
+    const out = join(outDir, `${finalName(c)}.mp4`);
     files.push(out);
     const voice = `${stem(c)}.voice.mp4`;
-    const fresh = await stat(voice).then((v) => stat(`${stem(c)}.captions.json`).then((cap) => v.mtimeMs > cap.mtimeMs), () => false);
-    const { props: inputProps, bgm, energy } = await reelProps(c);
-    const track = bank.find((t: Track) => t.n === bgm);
-    if (!track) throw new Error(`${stem(c)}.captions.json: bgm row ${bgm} is not in the BGM sheet`);
-    if (!fresh) {
-      log(`rendering #${c.rank}: ${inputProps.frame}, ${inputProps.style} (${inputProps.lines.length} phrases, ${inputProps.cues.filter((q) => q.kind === "in").length} punch-ins)`);
-      const composition = await selectComposition({ serveUrl, id: "Reel", inputProps });
-      await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: voice, inputProps, crf: 18, pixelFormat: "yuv420p", audioBitrate: "192k" });
-    }
-    log(`mixing #${c.rank} over "${track.name}"`);
-    const music = await fetchTrack(track);
-    const start = await musicStart(music, inputProps.duration, energy, log, track.name);
-    await mixUnder(voice, music, start, inputProps.duration, out);
+    const { props, bgm, energy } = await reelProps(c);
+    await renderReel(c, serveUrl, props, voice, log);
+    const music = await clipMusic(c, bgm, energy, props.duration, log);
+    log(`mixing #${c.rank} over "${music.track.name}"`);
+    await mixUnder(voice, music.file, music.start, props.duration, out);
   }
   return files;
 }
 
 /** Name the styles in use whose real fonts are not installed here, so stand-ins are never a surprise. */
-async function warnStandIns(candidates: Candidate[], log: (line: string) => void) {
+export async function warnStandIns(candidates: Candidate[], log: (line: string) => void) {
   const { homedir } = await import("node:os");
   const { readdir } = await import("node:fs/promises");
   const dirs = [join(homedir(), "Library", "Fonts"), "/Library/Fonts", "/System/Library/Fonts", "/System/Library/Fonts/Supplemental"];
