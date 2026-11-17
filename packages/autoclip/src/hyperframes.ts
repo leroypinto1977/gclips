@@ -17,7 +17,7 @@ import { getInfo as playfair } from "@remotion/google-fonts/PlayfairDisplay";
 import { getInfo as unbounded } from "@remotion/google-fonts/Unbounded";
 import type { Candidate } from "./types.ts";
 import { bundleReel, clipMusic, finalName, reelProps, renderReel, stem, warnStandIns } from "./compose.ts";
-import { GRAPHIC_Y, ICON_PATHS, SHADOW, WIDTH, captionTop } from "./look.ts";
+import { GRAPHIC_Y, ICON_PATHS, SHADOW, WIDTH, captionTop, place } from "./look.ts";
 import { segmentAt, type Line } from "./motion.ts";
 import { mixUnder } from "./bgm.ts";
 import { exists, run } from "./shared.ts";
@@ -33,6 +33,9 @@ const GOOGLE: Record<string, () => FontInfo> = Object.fromEntries([anton, archiv
 const GAP = 0.26;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const n = (x: number) => Number(x.toFixed(3));
+/** The colour of the motion graphics around the speaker: the ring, bars and highlights. */
+const ACCENT = "#D7FF3A";
+const compact = (v: number) => (v < 1000 ? Math.round(v).toLocaleString("en-US") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v));
 
 /** The style's fonts as @font-face rules: Google stand-ins downloaded into the project, the team's own fonts by local name. */
 async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
@@ -74,7 +77,7 @@ const until = (lines: Line[], i: number) => Math.max(lines[i].end, Math.min(line
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
 async function writeProject(c: Candidate, dir: string, picture: string, music: { file: string; start: number }) {
   const { props } = await reelProps(c);
-  const { duration, lines, graphics, hook, frame, segments } = props;
+  const { duration, lines, graphics, hook, frame, segments, cues } = props;
   const s: { lead: Tier; punch: Tier; hook: Tier; align: "center" | "left" } = STYLES[props.style];
   await mkdir(join(dir, "assets", "fonts"), { recursive: true });
   await copyFile(picture, join(dir, "assets", "picture.mp4"));
@@ -83,6 +86,8 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   const faces = await fontFaces([s.lead, s.punch, s.hook, { family: '"Montserrat"', weight: 700, size: 34, upper: false, color: "" }, { family: '"Montserrat"', weight: 900, size: 104, upper: false, color: "" }], dir);
   const left = s.align === "left";
   const tweens: string[] = [];
+  /** Full-frame layers over the picture, under the text: the flashback grade and the glow. */
+  const overlays: string[] = [];
 
   const captions = lines.map((l, i) => {
     const top = captionTop(frame, segmentAt(segments, l.start + 0.01));
@@ -108,10 +113,56 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
     const id = `gfx-${i}`;
     const end = Math.min(g.end, duration);
     const len = end - g.start;
-    tweens.push(
-      `tl.fromTo("#${id} .g", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.4)" }, ${n(g.start)});`,
-      `tl.to("#${id} .g", { opacity: 0, duration: 0.35, ease: "power2.in" }, ${n(end - 0.35)});`,
-    );
+    const clip = (body: string) => `<div id="${id}" class="clip graphic" data-start="${n(g.start)}" data-duration="${n(len)}" data-track-index="2" style="top: ${GRAPHIC_Y[frame]}px"><div class="g">${body}</div></div>`;
+    tweens.push(`tl.to("#${id} .g", { opacity: 0, duration: 0.35, ease: "power2.in" }, ${n(end - 0.35)});`);
+    if (g.kind === "steps") {
+      tweens.push(`tl.fromTo("#${id} .g", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, ${n(g.start)});`);
+      g.at.forEach((t, k) => {
+        const fill = Math.max(0.3, Math.min(1, (g.at[k + 1] ?? end - 0.6) - t));
+        tweens.push(
+          `tl.fromTo("#${id} .seg-${k} .fill", { scaleX: 0 }, { scaleX: 1, duration: ${n(fill)}, ease: "power2.out" }, ${n(t)});`,
+          `tl.fromTo("#${id} .step-${k}", { opacity: 0, y: 10 }, { opacity: 1, y: 0, color: "${ACCENT}", duration: 0.3, ease: "power3.out" }, ${n(t)});`,
+          ...(g.at[k + 1] === undefined ? [] : [`tl.to("#${id} .step-${k}", { color: "rgba(255,255,255,0.7)", duration: 0.3 }, ${n(g.at[k + 1])});`]),
+        );
+      });
+      return clip(`<div class="steps">${g.steps.map((x, k) => `<div class="seg seg-${k}"><div class="step step-${k}">${esc(x.label)}</div><div class="track"><div class="fill"></div></div></div>`).join("")}</div>`);
+    }
+    if (g.kind === "compare") {
+      const max = Math.max(g.before.value, g.after.value, 1);
+      const width = (v: number) => Math.max(40, Math.round((v / max) * 520));
+      const row = (k: "before" | "after", at: number) => {
+        const { label, value } = g[k];
+        tweens.push(
+          `tl.fromTo("#${id} .${k}", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, ${n(at)});`,
+          `tl.fromTo("#${id} .${k} .bar", { width: 0 }, { width: ${width(value)}, duration: ${k === "after" ? 1.1 : 0.7}, ease: "power3.out" }, ${n(at + 0.1)});`,
+          `count("#${id} .${k} .val", ${value}, ${JSON.stringify(g.prefix)}, ${JSON.stringify(g.suffix)}, ${n(at + 0.1)}, ${k === "after" ? 1.1 : 0.7}, true);`,
+        );
+        return `<div class="row-c ${k}"><div class="clabel">${esc(label)}</div><div class="barline"><div class="bar"></div><div class="val">${esc(g.prefix + compact(value) + g.suffix)}</div></div></div>`;
+      };
+      const body = row("before", g.start) + row("after", g.at);
+      // The "before" plays as a black-and-white flashback; "now" brings the colour back with a warm glow.
+      overlays.push(
+        `<div id="${id}-past" class="clip flashback" data-start="${n(g.start)}" data-duration="${n(g.at + 0.4 - g.start)}" data-track-index="5" style="opacity: 0"></div>`,
+        `<div id="${id}-now" class="clip glow" data-start="${n(g.at)}" data-duration="${n(end - g.at)}" data-track-index="7" style="opacity: 0"></div>`,
+      );
+      tweens.push(
+        `tl.fromTo("#${id} .g", { opacity: 0 }, { opacity: 1, duration: 0.3 }, ${n(g.start)});`,
+        `tl.fromTo("#${id}-past", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, ${n(g.start)});`,
+        `tl.to("#${id}-past", { opacity: 0, duration: 0.35, ease: "power2.in" }, ${n(g.at)});`,
+        `tl.fromTo("#${id}-now", { opacity: 0 }, { opacity: 0.85, duration: 0.35, ease: "power2.out" }, ${n(g.at)});`,
+        `tl.to("#${id}-now", { opacity: 0.35, duration: 0.9, ease: "power1.inOut" }, ${n(g.at + 0.35)});`,
+        `tl.to("#${id}-now", { opacity: 0, duration: 0.35 }, ${n(end - 0.35)});`,
+      );
+      return clip(`<div class="compare">${body}</div>`);
+    }
+    tweens.push(`tl.fromTo("#${id} .g", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.4)" }, ${n(g.start)});`);
+    if (g.kind === "badge") {
+      tweens.push(
+        `tl.fromTo("#${id} .name", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out" }, ${n(g.start + 0.15)});`,
+        `tl.fromTo("#${id} .tick", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(2.5)" }, ${n(g.start + 0.5)});`,
+      );
+      return clip(`<div class="badge"><svg class="play" viewBox="0 0 28 20" width="54" height="38"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11 6l7 4-7 4z" fill="#fff"/></svg><span class="name">${esc(g.label)}</span><svg class="tick" viewBox="0 0 24 24" width="36" height="36"><circle cx="12" cy="12" r="11" fill="#3EA6FF"/><path d="M7 12.5l3.2 3L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`);
+    }
     let body: string;
     if (g.kind === "counter") {
       const text = `${g.prefix}${g.to.toLocaleString("en-US")}${g.suffix}`;
@@ -121,7 +172,46 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       tweens.push(`tl.fromTo("#${id} path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out" }, ${n(g.start)});`);
       body = `<svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(ICON_PATHS[g.icon] ?? ICON_PATHS.heart).map((d) => `<path d="${d}" pathLength="1" stroke-dasharray="1"/>`).join("")}</svg>`;
     }
-    return `<div id="${id}" class="clip graphic" data-start="${n(g.start)}" data-duration="${n(len)}" data-track-index="2" style="top: ${GRAPHIC_Y[frame]}px"><div class="g">${body}${g.label ? `<div class="label">${esc(g.label)}</div>` : ""}</div></div>`;
+    return clip(`${body}${g.label ? `<div class="label">${esc(g.label)}</div>` : ""}`);
+  });
+
+  // A ring that draws itself around the speaker's head on the first punch-in, and again at most every 8 s.
+  let lastRing = -Infinity;
+  const rings = cues.filter((q) => q.kind === "in").flatMap((q, i) => {
+    const seg = segmentAt(segments, q.t + 0.01);
+    if (frame === "letterbox" || seg?.kind !== "crop" || q.t - lastRing < 8) return [];
+    lastRing = q.t;
+    const { box, video } = place(frame, seg);
+    // ponytail: head size is a fixed share of the picture (faces only store their chin); store the face height if rings sit off.
+    const r = Math.round(box.height * 0.2);
+    const cx = box.left + video.left + seg.x * video.width;
+    const cy = box.top + (seg.y ?? 0.55) * box.height - r * 1.05;
+    const len = Math.min(Math.max(1.8, q.hold + 0.8), duration - q.t);
+    const id = `ring-${i}`;
+    const size = 2 * r + 80;
+    const ticks = Array.from({ length: 24 }, (_, k) => {
+      const a = (k / 24) * Math.PI * 2;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      return `<line class="tk" x1="${n(size / 2 + c * (r + 16))}" y1="${n(size / 2 + s * (r + 16))}" x2="${n(size / 2 + c * (r + (k % 3 ? 26 : 36)))}" y2="${n(size / 2 + s * (r + (k % 3 ? 26 : 36)))}"/>`;
+    }).join("");
+    tweens.push(
+      `tl.fromTo("#${id} svg", { opacity: 0, scale: 0.88, rotation: -40 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.6, ease: "power3.out" }, ${n(q.t)});`,
+      `tl.to("#${id} svg", { rotation: 25, duration: ${n(len)}, ease: "none" }, ${n(q.t + 0.6)});`,
+      `tl.fromTo("#${id} .arc", { strokeDashoffset: 0.72 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out" }, ${n(q.t)});`,
+      `tl.fromTo("#${id} .tk", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.015 }, ${n(q.t + 0.1)});`,
+      `tl.to("#${id} svg", { opacity: 0, scale: 1.06, duration: 0.35, ease: "power2.in" }, ${n(q.t + len - 0.35)});`,
+    );
+    return [`<div id="${id}" class="clip ring" data-start="${n(q.t)}" data-duration="${n(len)}" data-track-index="6" style="left: ${n(cx - size / 2)}px; top: ${n(cy - size / 2)}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle class="arc" cx="${size / 2}" cy="${size / 2}" r="${r}" pathLength="1" stroke-dasharray="0.72 1" transform="rotate(-140 ${size / 2} ${size / 2})"/>${ticks}</svg></div>`];
+  });
+
+  // A short whip of blur across each camera change, so cuts between angles feel like one move.
+  segments.forEach((seg, k) => {
+    if (k && segments[k - 1].shot !== seg.shot) {
+      tweens.push(
+        `tl.to("#picture", { filter: "blur(18px)", duration: 0.08, ease: "power2.in" }, ${n(Math.max(0, seg.start - 0.08))});`,
+        `tl.to("#picture", { filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, ${n(seg.start)});`,
+      );
+    }
   });
 
   if (hook) {
@@ -153,6 +243,26 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       .g { display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.5)); }
       .num { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 104px; line-height: 1; color: #fff; }
       .label { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 34px; color: rgba(255,255,255,0.88); letter-spacing: 0.02em; margin-top: 10px; }
+      .ring { position: absolute; pointer-events: none; }
+      .ring svg { overflow: visible; filter: drop-shadow(0 0 10px ${ACCENT}99); }
+      .ring .arc { fill: none; stroke: ${ACCENT}; stroke-width: 5; stroke-linecap: round; }
+      .ring .tk { stroke: rgba(255,255,255,0.75); stroke-width: 2.5; stroke-linecap: round; }
+      .flashback { position: absolute; inset: 0; backdrop-filter: grayscale(1) contrast(1.15) brightness(0.72); background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%); }
+      .glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 25%, ${ACCENT}55 0%, transparent 60%); mix-blend-mode: screen; }
+      .steps { display: flex; gap: 10px; width: 820px; }
+      .seg { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+      .step { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 34px; color: #fff; text-shadow: ${SHADOW}; white-space: nowrap; }
+      .track { height: 14px; border-radius: 7px; background: rgba(255,255,255,0.22); overflow: hidden; }
+      .fill { height: 100%; border-radius: 7px; background: ${ACCENT}; box-shadow: 0 0 14px ${ACCENT}; transform-origin: left center; }
+      .compare { display: flex; flex-direction: column; gap: 14px; width: 820px; }
+      .clabel { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 32px; color: rgba(255,255,255,0.85); text-shadow: ${SHADOW}; }
+      .barline { display: flex; align-items: center; gap: 18px; height: 64px; }
+      .bar { height: 30px; border-radius: 15px; background: #9C9C9C; }
+      .after .bar { background: linear-gradient(90deg, #A8E000, ${ACCENT}); box-shadow: 0 0 22px ${ACCENT}AA; }
+      .val { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 58px; line-height: 1; color: #fff; text-shadow: ${SHADOW}; }
+      .after .val { color: ${ACCENT}; text-shadow: 0 0 24px ${ACCENT}88, ${SHADOW}; }
+      .badge { display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 14px; border-radius: 999px; background: rgba(18,18,18,0.82); border: 1px solid rgba(255,255,255,0.14); }
+      .badge .name { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 42px; color: #fff; white-space: nowrap; }
       #hook { position: absolute; left: 0; top: 192px; width: 1080px; display: flex; justify-content: center; }
       #hook .card { ${tierCss({ ...s.hook, gradient: undefined })} text-shadow: none; text-align: center; line-height: 1.12; background: #fff; border-radius: 24px; padding: 22px 34px; max-width: 900px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
     </style>
@@ -160,6 +270,8 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="1080" data-height="1920">
       <video id="picture" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="0" src="assets/picture.mp4" playsinline data-has-audio="true"></video>
+      ${overlays.join("\n      ")}
+      ${rings.join("\n      ")}
       <audio id="music" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="1" data-media-start="${n(music.start)}" data-volume="0.3" data-fade-in="0.6" data-fade-out="1.5" src="assets/${musicFile}"></audio>
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
       ${gfx.join("\n      ")}
@@ -176,10 +288,11 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
         });
       }
       const tl = gsap.timeline({ paused: true });
-      function count(sel, to, prefix, suffix, at) {
+      const short = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+      function count(sel, to, prefix, suffix, at, duration = 1.2, compact = false) {
         const el = document.querySelector(sel);
         const v = { n: 0 };
-        tl.fromTo(v, { n: 0 }, { n: to, duration: 1.2, ease: "power3.out", onUpdate: () => { el.textContent = prefix + Math.round(v.n).toLocaleString("en-US") + suffix; } }, at);
+        tl.fromTo(v, { n: 0 }, { n: to, duration, ease: "power3.out", onUpdate: () => { el.textContent = prefix + (compact && v.n >= 1000 ? short.format(v.n) : Math.round(v.n).toLocaleString("en-US")) + suffix; } }, at);
       }
       document.fonts.ready.then(() => {
         fit();
@@ -204,7 +317,7 @@ export async function buildPreviews(candidates: Candidate[], reelsDir: string, p
     const dir = join(previewDir, finalName(c));
     const { props, bgm, energy } = await reelProps(c);
     const picture = `${stem(c)}.picture.mp4`;
-    await renderReel(c, serveUrl, { ...props, bare: true }, picture, log);
+    await renderReel(c, serveUrl, props, picture, log);
     const music = await clipMusic(c, bgm, energy, props.duration, log);
     await writeProject(c, dir, picture, music);
     log(`preview #${c.rank}: ${dir}`);

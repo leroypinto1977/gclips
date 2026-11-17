@@ -7,7 +7,7 @@ import { transcribe } from "./transcribe.ts";
 import { sentences } from "./candidates.ts";
 import { Picks, brief, rank } from "./score.ts";
 import { reelCuts } from "./cut.ts";
-import { captionBrief, renderReels } from "./compose.ts";
+import { captionBrief } from "./compose.ts";
 import { buildPreviews, exportPreviews } from "./hyperframes.ts";
 import { readdir } from "node:fs/promises";
 import { exists, fmt, readJson, writeJson } from "./shared.ts";
@@ -21,7 +21,7 @@ const USAGE = `usage:
   autoclip captions <video-id> [--out DIR]
       transcribe each reel in Tamil, write <out>/<id>/captions.md for Claude to caption
   autoclip render <video-id> [--out DIR]
-      draw captions, hook title and zooms over each reel → <out>/<id>/final/
+      preview + export in one go: finished reels → <out>/<id>/final/
   autoclip preview <video-id> [--out DIR]
       each reel as an editable HyperFrames project → <out>/<id>/preview/<reel>/
   autoclip export <video-id> [--out DIR]
@@ -115,7 +115,9 @@ try {
       await writeFile(join(dir, "captions.md"), brief);
       console.log(`captions brief: ${join(dir, "captions.md")}`);
     } else {
-      for (const f of await renderReels(candidates, join(dir, "reels"), join(dir, "final"), log)) console.log(f);
+      // The same two steps as preview + export, run straight through.
+      const projects = await buildPreviews(candidates, join(dir, "reels"), join(dir, "preview"), log);
+      for (const f of await exportPreviews(projects, join(dir, "final"), log)) console.log(f);
     }
   } else {
     console.error(USAGE);

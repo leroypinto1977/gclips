@@ -140,18 +140,21 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    writes `captions.md`. Read it and EDITING_FRAMEWORK, then write each clip's
    `captions.json`: `frame` (tall by default), `style` (`minimal` or
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
-   clip), one to three `graphics` where a line carries a number or a concrete
-   image, and the Thanglish lines with `*punch*` on the attention triggers,
+   clip), one to four `graphics` where the speech carries a name, a number, a
+   process or a then-and-now (per EDITING_FRAMEWORK), and the Thanglish lines with `*punch*` on the attention triggers,
    ` / ` every one to three words, and `at` pointing each phrase at the Tamil
    word it starts on so it appears when it is said. Follow the speaker's words
    in order; never summarise. No hook card unless the first line needs one.
 
 6. **Render** (in preview mode, `preview` instead; see Commands):
    `caffeinate -i npm run autoclip -- render <id>` (background;
-   `caffeinate` because a sleeping Mac stalls Remotion for hours). Writes
+   `caffeinate` because a sleeping Mac stalls the render for hours). It is
+   `preview` and `export` run straight through: Remotion renders the picture,
+   HyperFrames draws the captions and graphics over it. Writes
    `final/`, named `planned-NN-…` for your own top picks and `extra-NN-…` for
-   any added because the user asked for more (`cut --planned N`). Changing
-   music or mix re-runs in seconds; changing captions re-renders that clip.
+   any added because the user asked for more (`cut --planned N`). The picture
+   render is cached, so after a caption or music change only the HyperFrames
+   pass re-runs (about a minute a reel).
 
 7. **Quality control**: run QUALITY_CONTROL on every clip: pull frame strips,
    check the hook, the triggers, the payoff, the sound, the length. Report

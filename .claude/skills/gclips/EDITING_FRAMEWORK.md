@@ -35,11 +35,22 @@ never on the face; in a letterbox they go in the black under the picture.
 
 ## Story graphics (`graphics` in captions.json)
 
-A few subtle animated graphics where the story carries something concrete:
-a number that counts up as it is said (days left, $20, 400 crores), or an icon
-that draws itself beside an idea (heart for love, shield for boundaries, scale
-for rich versus poor, trend for leverage). Zero to three per clip, never two at
-once, never decoration. They sit above the picture.
+Motion graphics around the speaker where the story carries something concrete,
+in one neon-lime accent:
+
+- `badge`: the speaker's name tag (red play mark, verified tick) near the start.
+- `counter`: a number that counts up as it is said (days left, $20, 400 crores).
+- `icon`: a symbol that draws itself beside an idea (heart for love, shield for
+  boundaries, scale for rich versus poor, trend for leverage).
+- `steps`: a progress bar that fills stage by stage as a process is walked
+  through (idea, film, edit; first job, first business, exit).
+- `compare`: then-and-now bars; the "then" plays as a black-and-white
+  flashback, the "now" brings the colour back with a glow as its bar grows.
+
+Zero to four per clip, never two at once, never decoration. They sit above the
+picture. Two moves are automatic: a ring with tick marks draws itself around
+the speaker's head on the first punch word (again at most every 8 s), and every
+camera change gets a quick whip of blur.
 
 ## Text style (`style` in captions.json)
 

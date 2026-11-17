@@ -6,7 +6,7 @@ import type { Plan } from "./cut.ts";
 import { type Chunk, speechChunks, tamilChunks } from "./captions.ts";
 import { silences } from "./reframe.ts";
 import { buildLines, shotsOf, sourceRanges, zoomCues, type Spoken } from "./motion.ts";
-import { fetchTrack, loadBank, mixUnder, musicStart, type Track } from "./bgm.ts";
+import { fetchTrack, loadBank, musicStart, type Track } from "./bgm.ts";
 import { cached, exists, readJson } from "./shared.ts";
 import { STYLES, WANTED, type Style } from "../remotion/styles.ts";
 
@@ -16,10 +16,22 @@ export const ICONS = ["heart", "clock", "coin", "shield", "trend", "scale", "peo
 export const ENERGIES = ["low", "mid", "high"] as const;
 
 const chunkRef = z.number().int().min(0);
-/** A small animated graphic tied to one chunk of speech: a number that counts up, or an icon that draws itself. */
+const label = z.string().max(28).default("");
+/**
+ * A small animated graphic tied to the speech: a number that counts up, an icon
+ * that draws itself, the speaker's name tag, a progress bar that fills step by
+ * step as each stage is said, or a before/now comparison whose "before" turns
+ * the picture black and white.
+ */
 const Graphic = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("counter"), i: chunkRef, to: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label: z.string().max(28).default("") }),
-  z.object({ kind: z.literal("icon"), i: chunkRef, icon: z.enum(ICONS), label: z.string().max(28).default("") }),
+  z.object({ kind: z.literal("counter"), i: chunkRef, to: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label }),
+  z.object({ kind: z.literal("icon"), i: chunkRef, icon: z.enum(ICONS), label }),
+  z.object({ kind: z.literal("badge"), i: chunkRef, label: z.string().min(1).max(28) }),
+  z.object({ kind: z.literal("steps"), steps: z.array(z.object({ i: chunkRef, label: z.string().min(1).max(14) })).min(2).max(5) }),
+  z.object({
+    kind: z.literal("compare"), i: chunkRef, j: chunkRef, prefix: z.string().default(""), suffix: z.string().default(""),
+    before: z.object({ label, value: z.number().nonnegative() }), after: z.object({ label, value: z.number().nonnegative() }),
+  }),
 ]);
 
 /** What Claude writes per clip after reading captions.md. */
@@ -109,7 +121,12 @@ export async function reelProps(c: Candidate) {
   const lines = buildLines(spoken);
   const { frame, style, hook, bgm, energy } = parsed.data;
   const graphics = parsed.data.graphics.map((g) => {
+    if (g.kind === "steps") {
+      const at = g.steps.map((x) => chunk(x.i).start);
+      return { ...g, at, start: at[0], end: chunk(g.steps.at(-1)!.i).end + 0.8 };
+    }
     const k = chunk(g.i);
+    if (g.kind === "compare") return { ...g, at: chunk(g.j).start, start: k.start, end: Math.max(chunk(g.j).end + 1.2, chunk(g.j).start + 2.5) };
     return { ...g, start: k.start, end: Math.max(k.end + 0.6, k.start + 2.2) };
   });
   const props = {
@@ -126,15 +143,16 @@ export async function bundleReel(reelsDir: string, log: (line: string) => void):
   return bundle({ entryPoint: join(import.meta.dirname, "..", "remotion", "index.ts"), publicDir: reelsDir });
 }
 
-type Props = Awaited<ReturnType<typeof reelProps>>["props"] & { bare?: boolean };
+type Props = Awaited<ReturnType<typeof reelProps>>["props"];
+export type TimedGraphic = Props["graphics"][number];
 
-/** Render one reel unless `out` is newer than the clip's captions (which set the text and the punch-in zooms). */
+/** Render one reel's picture unless `out` is newer than the clip's captions (which set the punch-in zooms). */
 export async function renderReel(c: Candidate, serveUrl: string, inputProps: Props, out: string, log: (line: string) => void): Promise<void> {
   const { stat } = await import("node:fs/promises");
   const fresh = await stat(out).then((v) => stat(`${stem(c)}.captions.json`).then((cap) => v.mtimeMs > cap.mtimeMs), () => false);
   if (fresh) return;
   const { renderMedia, selectComposition } = await import("@remotion/renderer");
-  log(`rendering #${c.rank}${inputProps.bare ? " (picture only)" : ""}: ${inputProps.frame}, ${inputProps.style} (${inputProps.lines.length} phrases, ${inputProps.cues.filter((q) => q.kind === "in").length} punch-ins)`);
+  log(`rendering #${c.rank}'s picture: ${inputProps.frame}, ${inputProps.cues.filter((q) => q.kind === "in").length} punch-ins`);
   const composition = await selectComposition({ serveUrl, id: "Reel", inputProps });
   await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: out, inputProps, crf: 18, pixelFormat: "yuv420p", audioBitrate: "192k" });
 }
@@ -148,31 +166,6 @@ export async function clipMusic(c: Candidate, bgm: number, energy: (typeof ENERG
   if (!track) throw new Error(`${stem(c)}.captions.json: bgm row ${bgm} is not in the BGM sheet`);
   const file = await fetchTrack(track);
   return { track, file, start: await musicStart(file, duration, energy, log, track.name) };
-}
-
-/**
- * Finished Reels into `outDir`: the reframed cut with captions, hook and zooms
- * drawn over it by Remotion, then the clip's BGM mixed under it. The voice-only
- * render is kept beside the cut and reused while its captions are unchanged, so
- * re-running only re-mixes the music, which takes seconds.
- */
-export async function renderReels(candidates: Candidate[], reelsDir: string, outDir: string, log: (line: string) => void): Promise<string[]> {
-  const { mkdir } = await import("node:fs/promises");
-  await mkdir(outDir, { recursive: true });
-  await warnStandIns(candidates, log);
-  const serveUrl = await bundleReel(reelsDir, log);
-  const files: string[] = [];
-  for (const c of candidates) {
-    const out = join(outDir, `${finalName(c)}.mp4`);
-    files.push(out);
-    const voice = `${stem(c)}.voice.mp4`;
-    const { props, bgm, energy } = await reelProps(c);
-    await renderReel(c, serveUrl, props, voice, log);
-    const music = await clipMusic(c, bgm, energy, props.duration, log);
-    log(`mixing #${c.rank} over "${music.track.name}"`);
-    await mixUnder(voice, music.file, music.start, props.duration, out);
-  }
-  return files;
 }
 
 /** Name the styles in use whose real fonts are not installed here, so stand-ins are never a surprise. */

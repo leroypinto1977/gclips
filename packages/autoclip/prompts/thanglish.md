@@ -59,14 +59,30 @@ Rules:
   `crop` (full height on one speaker) or `letterbox` (the whole 16:9 shot on
   black; only when two people must both stay in frame). Captions are placed
   below the speaker's face automatically.
-- `graphics`: zero to three small animated graphics, only where a line
-  carries something concrete, and never two at once. `counter` counts a
-  number up as it is said (`{ "kind": "counter", "i": 3, "to": 18628,
-  "label": "days left" }`, with optional `prefix` "$" or `suffix` "%"); `icon`
-  draws a symbol beside the idea (`{ "kind": "icon", "i": 5, "icon": "heart",
-  "label": "love is giving" }`). Icons: heart, clock, coin, shield, trend,
-  scale, people, warning, calendar, home. Most clips need one or two; a clip
-  with no number and no concrete image needs none.
+- `graphics`: zero to four animated graphics around the speaker, only where
+  the speech gives them something concrete, and never two at once.
+  - `badge`: the speaker's name tag near the start, when the clip is someone
+    the audience should know: `{ "kind": "badge", "i": 0, "label": "Kennet Alphy" }`.
+  - `counter` counts a number up as it is said (`{ "kind": "counter", "i": 3,
+    "to": 18628, "label": "days left" }`, with optional `prefix` "$" or
+    `suffix` "%").
+  - `icon` draws a symbol beside the idea (`{ "kind": "icon", "i": 5, "icon":
+    "heart", "label": "love is giving" }`). Icons: heart, clock, coin, shield,
+    trend, scale, people, warning, calendar, home.
+  - `steps`: a progress bar that fills one stage at a time, when the speaker
+    walks through a process or timeline; one entry per stage, on the chunk
+    where it is said: `{ "kind": "steps", "steps": [ { "i": 4, "label": "Idea" },
+    { "i": 6, "label": "Film" }, { "i": 8, "label": "Edit" } ] }` (2 to 5
+    stages, labels of a word or two).
+  - `compare`: a before/now pair of bars, when the speaker contrasts then and
+    now with numbers. The "before" chunk `i` plays as a black-and-white
+    flashback, the "now" chunk `j` brings the colour back as its bar grows:
+    `{ "kind": "compare", "i": 9, "j": 11, "prefix": "₹", "before": { "label":
+    "Two years ago", "value": 100000 }, "after": { "label": "Now", "value":
+    1500000 } }`. Big values show short (1.5M).
+  A ring also draws itself around the speaker's head on the first punch word,
+  and camera changes get a quick blur; both are automatic. Most clips need one
+  or two graphics; a clip with nothing concrete needs none.
 - `style`: one of the styles listed below, chosen for the clip's mood.
   `minimal` and `kinetic` match the team's clipping reels and are the default
   choice; the house styles are for when a campaign asks for that look.
