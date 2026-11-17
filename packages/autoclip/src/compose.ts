@@ -12,22 +12,19 @@ import { STYLES, WANTED, type Style } from "../remotion/styles.ts";
 
 export const FRAMES = ["tall", "letterbox", "card", "crop"] as const;
 export type Frame = (typeof FRAMES)[number];
-export const ICONS = ["heart", "clock", "coin", "shield", "trend", "scale", "people", "warning", "calendar", "home"] as const;
 export const ENERGIES = ["low", "mid", "high"] as const;
 
 const chunkRef = z.number().int().min(0);
 const label = z.string().max(28).default("");
 /**
- * A small animated graphic tied to the speech: a number that counts up, an icon
- * that draws itself, the speaker's name tag, a progress bar that fills step by
- * step as each stage is said, or a before/now comparison whose "before" turns
- * the picture black and white.
+ * Motion graphics around the speaker, each tied to the speech and used only
+ * where the moment calls for it: a ring around his head on the key line, his
+ * name tag above his head, or a before/now pair of bars beside him whose
+ * "before" turns the picture black and white.
  */
 const Graphic = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("counter"), i: chunkRef, to: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label }),
-  z.object({ kind: z.literal("icon"), i: chunkRef, icon: z.enum(ICONS), label }),
+  z.object({ kind: z.literal("ring"), i: chunkRef }),
   z.object({ kind: z.literal("badge"), i: chunkRef, label: z.string().min(1).max(28) }),
-  z.object({ kind: z.literal("steps"), steps: z.array(z.object({ i: chunkRef, label: z.string().min(1).max(14) })).min(2).max(5) }),
   z.object({
     kind: z.literal("compare"), i: chunkRef, j: chunkRef, prefix: z.string().default(""), suffix: z.string().default(""),
     before: z.object({ label, value: z.number().nonnegative() }), after: z.object({ label, value: z.number().nonnegative() }),
@@ -45,7 +42,7 @@ export const Captions = z.object({
   hook: z.string().max(80).default(""),
   /** `at`: the Tamil word number each " / " phrase starts on, so the phrase appears when it is said. */
   lines: z.array(z.object({ i: chunkRef, text: z.string(), at: z.array(z.number().int().min(0)).optional() })),
-  graphics: z.array(Graphic).max(4).default([]),
+  graphics: z.array(Graphic).max(3).default([]),
 });
 
 const STYLE_NOTES: Record<Style, string> = {
@@ -121,10 +118,6 @@ export async function reelProps(c: Candidate) {
   const lines = buildLines(spoken);
   const { frame, style, hook, bgm, energy } = parsed.data;
   const graphics = parsed.data.graphics.map((g) => {
-    if (g.kind === "steps") {
-      const at = g.steps.map((x) => chunk(x.i).start);
-      return { ...g, at, start: at[0], end: chunk(g.steps.at(-1)!.i).end + 0.8 };
-    }
     const k = chunk(g.i);
     if (g.kind === "compare") return { ...g, at: chunk(g.j).start, start: k.start, end: Math.max(chunk(g.j).end + 1.2, chunk(g.j).start + 2.5) };
     return { ...g, start: k.start, end: Math.max(k.end + 0.6, k.start + 2.2) };

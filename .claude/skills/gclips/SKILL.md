@@ -140,8 +140,8 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    writes `captions.md`. Read it and EDITING_FRAMEWORK, then write each clip's
    `captions.json`: `frame` (tall by default), `style` (`minimal` or
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
-   clip), one to four `graphics` where the speech carries a name, a number, a
-   process or a then-and-now (per EDITING_FRAMEWORK), and the Thanglish lines with `*punch*` on the attention triggers,
+   clip), `graphics` only where the moment earns one (a ring on the biggest
+   line, a name tag, a then-and-now with real numbers; per EDITING_FRAMEWORK), and the Thanglish lines with `*punch*` on the attention triggers,
    ` / ` every one to three words, and `at` pointing each phrase at the Tamil
    word it starts on so it appears when it is said. Follow the speaker's words
    in order; never summarise. No hook card unless the first line needs one.

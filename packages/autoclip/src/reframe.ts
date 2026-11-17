@@ -234,17 +234,33 @@ export async function sceneCuts(video: string, ss: number, to: number): Promise<
 const YUNET = "face_detection_yunet_2023mar.onnx";
 const YUNET_URL = `https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/${YUNET}`;
 
+const CACHE = join(homedir(), ".cache", "autoclip");
+
+/** OpenCV in a private venv, set up on first use. */
+async function python(log: (line: string) => void): Promise<string> {
+  const py = join(CACHE, "venv", "bin", "python");
+  if (!(await exists(py))) {
+    log(`setting up OpenCV once (in ${join(CACHE, "venv")})`);
+    await run("python3", ["-m", "venv", join(CACHE, "venv")]);
+    await run(join(CACHE, "venv", "bin", "pip"), ["install", "-q", "opencv-python-headless"]);
+  }
+  return py;
+}
+
 /** Faces in [ss, to] at two samples a second, via OpenCV's YuNet in a private venv. No key, CPU only. */
 export async function faces(video: string, ss: number, to: number, log: (line: string) => void): Promise<Sample[]> {
-  const dir = join(homedir(), ".cache", "autoclip");
-  const py = join(dir, "venv", "bin", "python");
-  if (!(await exists(py))) {
-    log(`setting up face detection once (OpenCV in ${join(dir, "venv")})`);
-    await run("python3", ["-m", "venv", join(dir, "venv")]);
-    await run(join(dir, "venv", "bin", "pip"), ["install", "-q", "opencv-python-headless"]);
-  }
-  const model = await fetchOnce(YUNET_URL, join(dir, YUNET), log, "face model (~230 KB)");
+  const py = await python(log);
+  const model = await fetchOnce(YUNET_URL, join(CACHE, YUNET), log, "face model (~230 KB)");
   return JSON.parse(await run(py, [join(import.meta.dirname, "faces.py"), video, ss.toFixed(3), to.toFixed(3), "2", model])) as Sample[];
+}
+
+const MODNET_URL = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx";
+
+/** A mask of `video` that is clear wherever the person is at any of `times` (MODNet portrait matting), for drawing behind them. */
+export async function matte(video: string, times: number[], out: string, log: (line: string) => void): Promise<void> {
+  const py = await python(log);
+  const model = await fetchOnce(MODNET_URL, join(CACHE, "modnet.onnx"), log, "person cut-out model (~25 MB)");
+  await run(py, [join(import.meta.dirname, "matte.py"), video, model, out, ...times.map((t) => t.toFixed(3))]);
 }
 
 /** ffmpeg writes filter reports to stderr and exits 0; return that text. */

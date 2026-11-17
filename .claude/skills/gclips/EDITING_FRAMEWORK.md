@@ -35,22 +35,22 @@ never on the face; in a letterbox they go in the black under the picture.
 
 ## Story graphics (`graphics` in captions.json)
 
-Motion graphics around the speaker where the story carries something concrete,
-in one neon-lime accent:
+Motion graphics that move around the speaker, in one neon-lime accent. Read
+the clip as a story first (setup, turn, payoff), then add only what it calls for:
 
-- `badge`: the speaker's name tag (red play mark, verified tick) near the start.
-- `counter`: a number that counts up as it is said (days left, $20, 400 crores).
-- `icon`: a symbol that draws itself beside an idea (heart for love, shield for
-  boundaries, scale for rich versus poor, trend for leverage).
-- `steps`: a progress bar that fills stage by stage as a process is walked
-  through (idea, film, edit; first job, first business, exit).
-- `compare`: then-and-now bars; the "then" plays as a black-and-white
-  flashback, the "now" brings the colour back with a glow as its bar grows.
+- `ring`: a ring with tick marks draws itself around the head and turns slowly,
+  passing behind the hair and shoulders (the person is cut out of the picture
+  for it), on the clip's single biggest line. Once per clip, twice at most.
+- `badge`: the speaker's name tag (red play mark, verified tick) floats above
+  the head near the start; only with a name the video itself gives.
+- `compare`: then-and-now bars rise beside the speaker at chin height; the
+  "then" plays as a black-and-white flashback, the "now" brings the colour back
+  with a glow as its bar grows. Only when the speaker states both numbers.
 
-Zero to four per clip, never two at once, never decoration. They sit above the
-picture. Two moves are automatic: a ring with tick marks draws itself around
-the speaker's head on the first punch word (again at most every 8 s), and every
-camera change gets a quick whip of blur.
+Zero to three per clip, never two at once, never decoration; a told story
+usually needs one ring on its payoff. Every camera change gets a quick whip of
+blur, and each graphic and blur a soft sound (whoosh, chime, pop) synthesised
+on the spot and mixed quietly under the voice.
 
 ## Text style (`style` in captions.json)
 
