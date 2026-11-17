@@ -17,10 +17,10 @@ import { getInfo as playfair } from "@remotion/google-fonts/PlayfairDisplay";
 import { getInfo as unbounded } from "@remotion/google-fonts/Unbounded";
 import type { Candidate } from "./types.ts";
 import { bundleReel, clipMusic, finalName, reelProps, renderReel, stem, warnStandIns } from "./compose.ts";
-import { GRAPHIC_Y, SHADOW, WIDTH, captionTop, head, place } from "./look.ts";
+import { SHADOW, WIDTH, captionTop } from "./look.ts";
 import { segmentAt, type Line } from "./motion.ts";
 import { mixUnder } from "./bgm.ts";
-import { matte } from "./reframe.ts";
+import { ACCENTS, bankCss, esc, n, renderGraphic, sfxTags, varietyWarnings, type Ctx, type Sfx, type Sound } from "./bank.ts";
 import { exists, run } from "./shared.ts";
 import { STYLES, type Tier } from "../remotion/styles.ts";
 
@@ -32,12 +32,6 @@ const NPX = join(dirname(process.execPath), "npx");
 type FontInfo = { fontFamily: string; fonts: Record<string, Record<string, Record<string, string>>> };
 const GOOGLE: Record<string, () => FontInfo> = Object.fromEntries([anton, archivoBlack, bebas, fraunces, lobster, montserrat, saint, playfair, unbounded].map((g) => [g().fontFamily, g as () => FontInfo]));
 const GAP = 0.26;
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const n = (x: number) => Number(x.toFixed(3));
-/** The colour of the motion graphics around the speaker: the ring, bars and highlights. */
-const ACCENT = "#D7FF3A";
-const compact = (v: number) => (v < 1000 ? Math.round(v).toLocaleString("en-US") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v));
-
 /** The style's fonts as @font-face rules: Google stand-ins downloaded into the project, the team's own fonts by local name. */
 async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
   const rules = new Set<string>();
@@ -75,33 +69,6 @@ const fillCss = (cls: string, t: Tier) =>
 /** When a phrase stops showing: when the next starts, or held up to 0.7 s across a pause so captions do not blink. */
 const until = (lines: Line[], i: number) => Math.max(lines[i].end, Math.min(lines[i + 1]?.start ?? Infinity, lines[i].end + 0.7));
 
-/**
- * The sound kit, synthesised with ffmpeg so there is nothing to license or
- * download: soft swells of filtered noise for movement, a chime, a pop and two
- * tone sweeps. Kept quiet; they sit under the voice.
- */
-const SFX = {
-  whoosh: "aevalsrc=exprs='(random(0)*2-1)*pow(sin(PI*t/0.3),2)':d=0.3:s=44100,highpass=f=400,lowpass=f=3000",
-  swish: "aevalsrc=exprs='(random(0)*2-1)*pow(sin(PI*t/0.55),2)':d=0.55:s=44100,highpass=f=300,lowpass=f=2200",
-  chime: "aevalsrc=exprs='0.35*(sin(2*PI*1568*t)+0.6*sin(2*PI*2352*t))*exp(-6*t)*min(1,t*80)':d=0.9:s=44100",
-  pop: "aevalsrc=exprs='0.8*sin(2*PI*t*(1100-700*min(t*14,1)))*exp(-30*t)*min(1,t*400)':d=0.22:s=44100",
-  rewind: "aevalsrc=exprs='0.4*sin(2*PI*(700*t-500*t*t))*exp(-3*t)*min(1,t*60)':d=0.5:s=44100,lowpass=f=2000",
-  rise: "aevalsrc=exprs='0.35*sin(2*PI*(200*t+450*t*t))*min(1,t*8)*exp(-6*max(0,t-0.55))':d=0.75:s=44100",
-};
-type Sfx = keyof typeof SFX;
-
-/** The sounds as audio clips, writing each one used into the project's assets. */
-async function sfxTags(sounds: { name: Sfx; at: number; volume: number }[], dir: string, duration: number): Promise<string> {
-  const tags: string[] = [];
-  for (const [k, { name, at, volume }] of sounds.filter((x) => x.at < duration - 0.1).entries()) {
-    const file = join(dir, "assets", `sfx-${name}.wav`);
-    if (!(await exists(file))) await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", SFX[name], "-ac", "1", file]);
-    const len = Number(SFX[name].match(/:d=([\d.]+)/)![1]);
-    tags.push(`<audio id="sfx-${k}" class="clip" data-start="${n(at)}" data-duration="${n(Math.min(len, duration - at))}" data-track-index="${20 + k}" data-volume="${volume}" src="assets/sfx-${name}.wav"></audio>`);
-  }
-  return tags.join("\n      ");
-}
-
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
 async function writeProject(c: Candidate, dir: string, picture: string, music: { file: string; start: number }) {
   const { props } = await reelProps(c);
@@ -117,7 +84,7 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   /** Full-frame layers over the picture, under the text: the flashback grade and the glow. */
   const overlays: string[] = [];
   /** Soft sound effects under the motion graphics, each on its own track so they can overlap. */
-  const sounds: { name: Sfx; at: number; volume: number }[] = [];
+  const sounds: Sound[] = [];
   const sound = (name: Sfx, at: number, volume: number) => sounds.push({ name, at, volume });
 
   const captions = lines.map((l, i) => {
@@ -140,91 +107,10 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
     return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(lines, i), duration) - l.start)}" data-track-index="3" style="top: ${top}px">${html}</div>`;
   });
 
-  // Every graphic sits around the speaker: placed from where his head is in the shot it starts in.
+  // Motion graphics from the bank, each placed around the speaker in the shot it starts in.
+  const ctx: Ctx = { dir, picture, frame, segments, duration, accent: ACCENTS[props.accent], tweens, overlays, sounds };
   const gfx: string[] = [];
-  for (const [i, g] of graphics.entries()) gfx.push(await graphic(g, i));
-  async function graphic(g: (typeof graphics)[number], i: number): Promise<string> {
-    const id = `gfx-${i}`;
-    const end = Math.min(g.end, duration);
-    const h = head(frame, segmentAt(segments, g.start + 0.01));
-    const clip = (left: number, top: number, body: string, cls: string, len = end - g.start, track = 2) =>
-      `<div id="${id}" class="clip ${cls}" data-start="${n(g.start)}" data-duration="${n(len)}" data-track-index="${track}" style="left: ${n(left)}px; top: ${n(top)}px">${body}</div>`;
-
-    if (g.kind === "ring") {
-      // A ring with tick marks that draws itself around the head and turns slowly. Needs a head to circle.
-      if (!h) return "";
-      const len = Math.min(3, end - g.start);
-      // Wide enough to clear the hair, so it shows around the head and only disappears behind the shoulders.
-      const r = Math.round(h.r * 1.35);
-      const size = 2 * r + 80;
-      const ticks = Array.from({ length: 24 }, (_, k) => {
-        const a = (k / 24) * Math.PI * 2;
-        const [c, sn] = [Math.cos(a), Math.sin(a)];
-        const out = r + (k % 3 ? 26 : 36);
-        return `<line class="tk" x1="${n(size / 2 + c * (r + 16))}" y1="${n(size / 2 + sn * (r + 16))}" x2="${n(size / 2 + c * out)}" y2="${n(size / 2 + sn * out)}"/>`;
-      }).join("");
-      tweens.push(
-        `tl.fromTo("#${id} svg", { opacity: 0, scale: 0.88, rotation: -40 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.6, ease: "power3.out" }, ${n(g.start)});`,
-        `tl.to("#${id} svg", { rotation: 25, duration: ${n(Math.max(0.1, len - 0.6))}, ease: "none" }, ${n(g.start + 0.6)});`,
-        `tl.fromTo("#${id} .arc", { strokeDashoffset: 0.72 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out" }, ${n(g.start)});`,
-        `tl.fromTo("#${id} .tk", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.015 }, ${n(g.start + 0.1)});`,
-        `tl.to("#${id} svg", { opacity: 0, scale: 1.06, duration: 0.35, ease: "power2.in" }, ${n(g.start + len - 0.35)});`,
-      );
-      // Masked by the person's cut-out across the moment, so the ring passes behind their head and shoulders.
-      const mask = `assets/ring-${i}.png`;
-      await matte(picture, [0.15, 0.4, 0.65, 0.9].map((f) => g.start + f * len), join(dir, mask), () => {});
-      sound("swish", g.start, 0.22);
-      sound("chime", g.start + 0.12, 0.16);
-      return `<div id="${id}" class="clip ring" data-start="${n(g.start)}" data-duration="${n(len)}" data-track-index="6" style="-webkit-mask-image: url(${mask}); mask-image: url(${mask})"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="left: ${n(h.cx - size / 2)}px; top: ${n(h.cy - size / 2)}px"><circle class="arc" cx="${size / 2}" cy="${size / 2}" r="${r}" pathLength="1" stroke-dasharray="0.72 1" transform="rotate(-140 ${size / 2} ${size / 2})"/>${ticks}</svg></div>`;
-    }
-
-    tweens.push(`tl.to("#${id} .g", { opacity: 0, duration: 0.35, ease: "power2.in" }, ${n(end - 0.35)});`);
-
-    if (g.kind === "badge") {
-      // The name tag floats just above the head.
-      tweens.push(
-        `tl.fromTo("#${id} .g", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.4)" }, ${n(g.start)});`,
-        `tl.fromTo("#${id} .name", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out" }, ${n(g.start + 0.15)});`,
-        `tl.fromTo("#${id} .tick", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(2.5)" }, ${n(g.start + 0.5)});`,
-      );
-      const top = h ? Math.max(70, h.cy - h.r - 60) : GRAPHIC_Y[frame];
-      sound("pop", g.start + 0.05, 0.3);
-      return clip(h?.cx ?? 540, top, `<div class="g badge"><svg class="play" viewBox="0 0 28 20" width="54" height="38"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11 6l7 4-7 4z" fill="#fff"/></svg><span class="name">${esc(g.label)}</span><svg class="tick" viewBox="0 0 24 24" width="36" height="36"><circle cx="12" cy="12" r="11" fill="#3EA6FF"/><path d="M7 12.5l3.2 3L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`, "graphic centred");
-    }
-
-    // compare: two bars rise beside the speaker, on the side with more room, standing level with his chin.
-    const max = Math.max(g.before.value, g.after.value, 1);
-    const height = (v: number) => Math.max(50, Math.round((v / max) * 420));
-    const right = !!h && h.cx < 540;
-    const cx = !h ? 180 : right ? Math.min(900, (h.cx + h.r + 1080) / 2) : Math.max(160, (h.cx - h.r) / 2);
-    const base = h ? h.cy + h.r * 0.95 : place(frame, segmentAt(segments, g.start + 0.01)).box.top + 900;
-    const col = (k: "before" | "after", at: number) => {
-      const { label, value } = g[k];
-      const grow = k === "after" ? 1.1 : 0.7;
-      tweens.push(
-        `tl.fromTo("#${id} .${k}", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, ${n(at)});`,
-        `tl.fromTo("#${id} .${k} .bar", { height: 0 }, { height: ${height(value)}, duration: ${grow}, ease: "power3.out" }, ${n(at + 0.05)});`,
-        `count("#${id} .${k} .val", ${value}, ${JSON.stringify(g.prefix)}, ${JSON.stringify(g.suffix)}, ${n(at + 0.05)}, ${grow}, true);`,
-      );
-      return `<div class="col ${k}"><div class="kicker">${esc(label)}</div><div class="val">${esc(g.prefix + compact(value) + g.suffix)}</div><div class="bar"></div></div>`;
-    };
-    // The "before" plays as a black-and-white flashback; "now" brings the colour back with a warm glow.
-    overlays.push(
-      `<div id="${id}-past" class="clip flashback" data-start="${n(g.start)}" data-duration="${n(g.at + 0.4 - g.start)}" data-track-index="5" style="opacity: 0"></div>`,
-      `<div id="${id}-now" class="clip glow" data-start="${n(g.at)}" data-duration="${n(end - g.at)}" data-track-index="7" style="opacity: 0"></div>`,
-    );
-    tweens.push(
-      `tl.fromTo("#${id} .g", { opacity: 0 }, { opacity: 1, duration: 0.3 }, ${n(g.start)});`,
-      `tl.fromTo("#${id}-past", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, ${n(g.start)});`,
-      `tl.to("#${id}-past", { opacity: 0, duration: 0.35, ease: "power2.in" }, ${n(g.at)});`,
-      `tl.fromTo("#${id}-now", { opacity: 0 }, { opacity: 0.85, duration: 0.35, ease: "power2.out" }, ${n(g.at)});`,
-      `tl.to("#${id}-now", { opacity: 0.35, duration: 0.9, ease: "power1.inOut" }, ${n(g.at + 0.35)});`,
-      `tl.to("#${id}-now", { opacity: 0, duration: 0.35 }, ${n(end - 0.35)});`,
-    );
-    sound("rewind", g.start, 0.2);
-    sound("rise", g.at, 0.2);
-    return clip(cx, base, `<div class="g bars">${col("before", g.start)}${col("after", g.at)}</div>`, "graphic standing");
-  }
+  for (const [i, g] of graphics.entries()) gfx.push(await renderGraphic(ctx, g, i));
 
   // A short whip of blur across each camera change, so cuts between angles feel like one move.
   segments.forEach((seg, k) => {
@@ -262,25 +148,9 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       .lead { ${tierCss(s.lead)} }
       .punch { ${tierCss(s.punch)} }
       ${fillCss("lead", s.lead)} ${fillCss("punch", s.punch)}
-      .graphic { position: absolute; }
-      .centred { transform: translate(-50%, -50%); }
-      .standing { transform: translate(-50%, -100%); }
-      .g { filter: drop-shadow(0 6px 18px rgba(0,0,0,0.5)); }
-      .ring { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-      .ring svg { position: absolute; overflow: visible; filter: drop-shadow(0 0 10px ${ACCENT}99); }
-      .ring .arc { fill: none; stroke: ${ACCENT}; stroke-width: 5; stroke-linecap: round; }
-      .ring .tk { stroke: rgba(255,255,255,0.75); stroke-width: 2.5; stroke-linecap: round; }
-      .flashback { position: absolute; inset: 0; backdrop-filter: grayscale(1) contrast(1.15) brightness(0.72); background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%); }
-      .glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 25%, ${ACCENT}55 0%, transparent 60%); mix-blend-mode: screen; }
-      .bars { display: flex; align-items: flex-end; gap: 12px; }
-      .col { width: 130px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-      .kicker { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; color: rgba(255,255,255,0.88); text-shadow: ${SHADOW}; }
-      .val { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 44px; line-height: 1; color: #fff; text-shadow: ${SHADOW}; white-space: nowrap; }
-      .after .val { color: ${ACCENT}; text-shadow: 0 0 24px ${ACCENT}88, ${SHADOW}; }
-      .bar { width: 96px; border-radius: 18px 18px 6px 6px; background: linear-gradient(180deg, #B8B8B8, #6E6E6E); }
-      .after .bar { background: linear-gradient(180deg, ${ACCENT}, #8CC400); box-shadow: 0 0 26px ${ACCENT}AA; }
-      .badge { display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 14px; border-radius: 999px; background: rgba(18,18,18,0.82); border: 1px solid rgba(255,255,255,0.14); }
-      .badge .name { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 42px; color: #fff; white-space: nowrap; }
+      ${bankCss(ctx.accent)}
+      #warm { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+      #warm .card { ${tierCss({ ...s.hook, gradient: undefined })} }
       #hook { position: absolute; left: 0; top: 192px; width: 1080px; display: flex; justify-content: center; }
       #hook .card { ${tierCss({ ...s.hook, gradient: undefined })} text-shadow: none; text-align: center; line-height: 1.12; background: #fff; border-radius: 24px; padding: 22px 34px; max-width: 900px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
     </style>
@@ -294,16 +164,25 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
       ${gfx.join("\n      ")}
       ${captions.join("\n      ")}
+      <div id="warm" aria-hidden="true"><span class="lead">Aa</span><span class="punch">Aa</span><span class="card">Aa</span></div>
     </div>
     <script>
       // Shrink a caption row only as far as it needs to fit; below 60% it wraps instead of becoming fine print.
+      // Measured from the text itself: rows are hidden until their moment, and a hidden row has no width.
+      // The fonts are already loaded: #warm uses each one from the first frame, so fonts.ready waits for them all.
+      const pen = document.createElement("canvas").getContext("2d");
       function fit() {
-        document.querySelectorAll(".row").forEach((row) => {
-          const size = parseFloat(getComputedStyle(row).fontSize);
-          const k = Math.min(1, ${WIDTH} / row.scrollWidth);
+        for (const row of document.querySelectorAll(".row")) {
+          const cs = getComputedStyle(row);
+          const size = parseFloat(cs.fontSize);
+          pen.font = cs.fontStyle + " " + cs.fontWeight + " " + size + "px " + cs.fontFamily;
+          const words = [...row.querySelectorAll(".w")].map((w) => (cs.textTransform === "uppercase" ? w.textContent.toUpperCase() : w.textContent));
+          const spacing = parseFloat(cs.letterSpacing) || 0;
+          const width = words.reduce((a, w) => a + pen.measureText(w).width + spacing * w.length, 0) + ${GAP} * size * (words.length - 1);
+          const k = Math.min(1, ${WIDTH} / width);
           if (k < 0.6) { row.style.fontSize = size * 0.6 + "px"; row.style.flexWrap = "wrap"; }
           else row.style.fontSize = size * k + "px";
-        });
+        }
       }
       const tl = gsap.timeline({ paused: true });
       const short = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -331,9 +210,11 @@ export async function buildPreviews(candidates: Candidate[], reelsDir: string, p
   await warnStandIns(candidates, log);
   const serveUrl = await bundleReel(reelsDir, log);
   const dirs: string[] = [];
+  const used: Parameters<typeof varietyWarnings>[0] = [];
   for (const c of candidates) {
     const dir = join(previewDir, finalName(c));
     const { props, bgm, energy } = await reelProps(c);
+    used.push({ name: `#${c.rank}`, kinds: props.graphics.map((g) => g.kind), accent: props.accent });
     const picture = `${stem(c)}.picture.mp4`;
     await renderReel(c, serveUrl, props, picture, log);
     const music = await clipMusic(c, bgm, energy, props.duration, log);
@@ -341,6 +222,7 @@ export async function buildPreviews(candidates: Candidate[], reelsDir: string, p
     log(`preview #${c.rank}: ${dir}`);
     dirs.push(dir);
   }
+  for (const w of varietyWarnings(used)) log(`variety: ${w}`);
   return dirs;
 }
 

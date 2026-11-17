@@ -35,22 +35,13 @@ never on the face; in a letterbox they go in the black under the picture.
 
 ## Story graphics (`graphics` in captions.json)
 
-Motion graphics that move around the speaker, in one neon-lime accent. Read
-the clip as a story first (setup, turn, payoff), then add only what it calls for:
-
-- `ring`: a ring with tick marks draws itself around the head and turns slowly,
-  passing behind the hair and shoulders (the person is cut out of the picture
-  for it), on the clip's single biggest line. Once per clip, twice at most.
-- `badge`: the speaker's name tag (red play mark, verified tick) floats above
-  the head near the start; only with a name the video itself gives.
-- `compare`: then-and-now bars rise beside the speaker at chin height; the
-  "then" plays as a black-and-white flashback, the "now" brings the colour back
-  with a glow as its bar grows. Only when the speaker states both numbers.
-
-Zero to three per clip, never two at once, never decoration; a told story
-usually needs one ring on its payoff. Every camera change gets a quick whip of
-blur, and each graphic and blur a soft sound (whoosh, chime, pop) synthesised
-on the spot and mixed quietly under the voice.
+Motion graphics come from the bank in [MOTION_BANK.md](MOTION_BANK.md): sixteen
+templates around the speaker (ring, halo, burst, dial, pulse, outline, focus,
+punch, pointer, sticker, counter, list, versus, flashback, compare, badge),
+each matched to a type of story beat, with its own motion and a soft sound.
+Read the clip as a story, give graphics only to the beats that carry it (one to
+three per reel), and vary templates and accent colour across a video's reels.
+Every camera change gets a quick blur and whoosh on its own.
 
 ## Text style (`style` in captions.json)
 

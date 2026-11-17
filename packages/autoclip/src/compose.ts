@@ -8,6 +8,7 @@ import { silences } from "./reframe.ts";
 import { buildLines, shotsOf, sourceRanges, zoomCues, type Spoken } from "./motion.ts";
 import { fetchTrack, loadBank, musicStart, type Track } from "./bgm.ts";
 import { cached, exists, readJson } from "./shared.ts";
+import { ACCENTS, Graphic, timed, type Accent } from "./bank.ts";
 import { STYLES, WANTED, type Style } from "../remotion/styles.ts";
 
 export const FRAMES = ["tall", "letterbox", "card", "crop"] as const;
@@ -15,22 +16,6 @@ export type Frame = (typeof FRAMES)[number];
 export const ENERGIES = ["low", "mid", "high"] as const;
 
 const chunkRef = z.number().int().min(0);
-const label = z.string().max(28).default("");
-/**
- * Motion graphics around the speaker, each tied to the speech and used only
- * where the moment calls for it: a ring around his head on the key line, his
- * name tag above his head, or a before/now pair of bars beside him whose
- * "before" turns the picture black and white.
- */
-const Graphic = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("ring"), i: chunkRef }),
-  z.object({ kind: z.literal("badge"), i: chunkRef, label: z.string().min(1).max(28) }),
-  z.object({
-    kind: z.literal("compare"), i: chunkRef, j: chunkRef, prefix: z.string().default(""), suffix: z.string().default(""),
-    before: z.object({ label, value: z.number().nonnegative() }), after: z.object({ label, value: z.number().nonnegative() }),
-  }),
-]);
-
 /** What Claude writes per clip after reading captions.md. */
 export const Captions = z.object({
   frame: z.enum(FRAMES).default("tall"),
@@ -42,7 +27,10 @@ export const Captions = z.object({
   hook: z.string().max(80).default(""),
   /** `at`: the Tamil word number each " / " phrase starts on, so the phrase appears when it is said. */
   lines: z.array(z.object({ i: chunkRef, text: z.string(), at: z.array(z.number().int().min(0)).optional() })),
+  /** Motion graphics from the bank (MOTION_BANK.md), only where the story calls for one. */
   graphics: z.array(Graphic).max(3).default([]),
+  /** The motion graphics' colour, varied across a video's reels. */
+  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).default("lime"),
 });
 
 const STYLE_NOTES: Record<Style, string> = {
@@ -116,14 +104,10 @@ export async function reelProps(c: Candidate) {
     return { start: k.start, end: k.end, text: l.text, starts: starts?.length === l.at?.length ? starts : undefined };
   });
   const lines = buildLines(spoken);
-  const { frame, style, hook, bgm, energy } = parsed.data;
-  const graphics = parsed.data.graphics.map((g) => {
-    const k = chunk(g.i);
-    if (g.kind === "compare") return { ...g, at: chunk(g.j).start, start: k.start, end: Math.max(chunk(g.j).end + 1.2, chunk(g.j).start + 2.5) };
-    return { ...g, start: k.start, end: Math.max(k.end + 0.6, k.start + 2.2) };
-  });
+  const { frame, style, hook, bgm, energy, accent } = parsed.data;
+  const graphics = parsed.data.graphics.map((g) => timed(g, chunk));
   const props = {
-    video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics,
+    video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent,
     segments: plan.segments, cues: zoomCues(lines, shotsOf(plan.segments)),
   };
   return { props, bgm, energy };

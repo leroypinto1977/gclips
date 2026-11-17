@@ -66,7 +66,8 @@ run QUALITY_CONTROL on the finals and hand over.
 | [HOOK_FRAMEWORK.md](HOOK_FRAMEWORK.md) | The twelve hook types and how to judge a hook |
 | [RETENTION_FRAMEWORK.md](RETENTION_FRAMEWORK.md) | The body, attention triggers every 3–5 s, the payoff |
 | [CLIPPING_FRAMEWORK.md](CLIPPING_FRAMEWORK.md) | What deserves to be a clip, scores, length, the never-list |
-| [EDITING_FRAMEWORK.md](EDITING_FRAMEWORK.md) | The clipping look, frames, styles, pacing, graphics |
+| [EDITING_FRAMEWORK.md](EDITING_FRAMEWORK.md) | The clipping look, frames, styles, pacing |
+| [MOTION_BANK.md](MOTION_BANK.md) | Motion graphics: the analysis, the 16 templates, how to vary them across reels |
 | [BGM_BANK.md](BGM_BANK.md) | The team's music bank (snapshot of every row) and how to choose from it |
 | [QUALITY_CONTROL.md](QUALITY_CONTROL.md) | The checklist before anything is handed over |
 
@@ -140,8 +141,8 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    writes `captions.md`. Read it and EDITING_FRAMEWORK, then write each clip's
    `captions.json`: `frame` (tall by default), `style` (`minimal` or
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
-   clip), `graphics` only where the moment earns one (a ring on the biggest
-   line, a name tag, a then-and-now with real numbers; per EDITING_FRAMEWORK), and the Thanglish lines with `*punch*` on the attention triggers,
+   clip), `graphics` and `accent` from MOTION_BANK (matched to the story's beats,
+   varied across the video's reels; heed any "variety:" warning at render), and the Thanglish lines with `*punch*` on the attention triggers,
    ` / ` every one to three words, and `at` pointing each phrase at the Tamil
    word it starts on so it appears when it is said. Follow the speaker's words
    in order; never summarise. No hook card unless the first line needs one.
