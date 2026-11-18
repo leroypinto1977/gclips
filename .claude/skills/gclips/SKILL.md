@@ -1,6 +1,6 @@
 ---
 name: gclips
-description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in Thanglish in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later, and can render every reel in numbered page formats (1–30). Use when the user types /gclips, mentions gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments (in any wording, e.g. "get me 15 viral reels from this"), asks for reels in formats ("formats 1, 2, 3 and 8"), asks to preview or export reels, or asks to rescore or tune the picks.
+description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in English (translated from the Tamil) in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later, and can render every reel in numbered page formats (1–30). Use when the user types /gclips, mentions gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments (in any wording, e.g. "get me 15 viral reels from this"), asks for reels in formats ("formats 1, 2, 3 and 8"), asks to preview or export reels, or asks to rescore or tune the picks.
 argument-hint: <link or file> [n] [formats 1,2,3] | preview <link or file> [n] | export [video-id] | ask [link or file]
 ---
 
@@ -152,11 +152,11 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
    clip), `graphics` and `accent` from MOTION_BANK (matched to the story's beats,
    varied across the video's reels; heed any "variety:" warning at render),
-   `titles` in each angle and two `bgmAlts` (per FORMATS.md; always, so any reel can be
-   rendered in page formats later without captioning again), and the Thanglish lines with `*punch*` on the attention triggers,
-   ` / ` every one to three words, and `at` pointing each phrase at the Tamil
-   word it starts on so it appears when it is said. Follow the speaker's words
-   in order; never summarise. No hook card unless the first line needs one.
+   `titles` as hook headlines in each angle (never a line the speaker says) and two `bgmAlts` (per FORMATS.md; always, so any reel can be
+   rendered in page formats later without captioning again), and the English lines (translated where Tamil is spoken) with `*punch*` on the attention triggers,
+   ` / ` every one to three words, and `at` pointing each phrase at the first Tamil
+   word of the stretch it translates so it appears when it is said. Follow the
+   speaker's words in order; never summarise. No hook card unless the first line needs one.
 
 6. **Render** (in preview mode, `preview` instead; see Commands):
    `caffeinate -i npm run autoclip -- render <id>` (background;

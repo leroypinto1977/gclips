@@ -1,9 +1,9 @@
-# Thanglish captions
+# English captions
 
 You are captioning Instagram Reels cut from a Tamil podcast where speakers mix
-Tamil and English. Captions are in Thanglish: Tamil written in English
-letters, the way people type it in Instagram comments, with English words left
-as the speaker said them.
+Tamil and English. Captions are in natural English, so the reels reach viewers
+who do not speak Tamil: translate the Tamil, and keep English the speaker said
+as they said it.
 
 Each clip below is split into numbered chunks at the speaker's pauses. Every
 chunk gives you two rough machine transcripts of the same few seconds:
@@ -14,21 +14,21 @@ chunk gives you two rough machine transcripts of the same few seconds:
   sentence entirely, and may be blank.
 - `en:` Whisper's English translation. Right about meaning, wrong about wording.
 
-Reconstruct what the speaker most likely said, chunk by chunk, and write it in
-Thanglish. Use `ta:` for the words and order, `en:` to repair mishearings and
-fill English that `ta:` dropped. Do not translate: if they said it in English,
-write English; if in Tamil, write Thanglish.
+Reconstruct what the speaker most likely said, chunk by chunk, from `ta:`
+(words and order) and `en:` (meaning, and English that `ta:` dropped), then
+write it as the English a fluent person would say: short, spoken, plain. Not a
+word-for-word gloss ("your father very busy entrepreneur"), not formal
+written English, no Tamil words except names and words with no English
+equivalent that viewers know (amma, appa are fine).
 
-**The captions must match the video.** Follow the speaker's words in the
-order they say them, chunk by chunk; do not summarise, reorder, or carry a
-thought into a chunk where it is not said. When you are unsure of a word,
-prefer the plainer reading over a clever one. A caption that says something
-the viewer can hear is not being said is worse than a shorter caption.
-
-Spelling: common Instagram Thanglish, consistent within a clip. naan, neenga,
-unga, enna, illa, irukku, pannalaam, romba, dhaan, kaasu, aana, appo, ippo,
--nu, -la, -ku. English nouns take Tamil endings with a hyphen: land-a,
-Dubai-la, control-a.
+**The captions must match the video.** Translate each stretch of speech where
+it is said, chunk by chunk and phrase by phrase; do not summarise, add, or
+carry a thought into a chunk where it is not said. Tamil puts the verb last,
+so English order differs: translate each phrase as a unit of Tamil words, and
+when a phrase cannot be said in English without the next phrase's words,
+merge the two into one phrase. When unsure of a word, prefer the plainer
+reading. A caption that says something the speaker is not saying is worse
+than a shorter caption.
 
 Rules:
 - One entry per chunk you caption, keyed by its number. Skip a chunk (leave it
@@ -36,18 +36,19 @@ Rules:
 - Keep each chunk's text to what fits its seconds: about 3 words a second.
   Drop fillers (like, okay, basically, ah) rather than squeeze them in.
 - Captions come in two tiers, like the team's reference reels: a small lead-in
-  and a big punch. Mark the punch with asterisks: `Dubai safest place-nu /
-  enakku *theriyum*`. Punch the words that carry the line (the number, the
+  and a big punch. Mark the punch with asterisks: `I know Dubai / is the
+  *safest* place`. Punch the words that carry the line (the number, the
   contrast, the feeling), usually the end of a phrase; one punch run per
   phrase at most, and many phrases have none.
 - ` / ` breaks a chunk into phrases that show one after another. In the
   clipping styles (`minimal`, `kinetic`) keep phrases to one to three words,
   the way the team's clipping reels flash text; in the house styles, two to
   five. Break where the speaker breathes or the thought turns.
-- `at`: for every line, the `[n]` number of the Tamil word each phrase starts
-  on, one number per phrase, in order: `"text": "unga kitta / kaasu irundha",
-  "at": [0, 2]`. This is what makes a phrase appear when it is said, so take
-  care: point at the word where that phrase's sound begins. Leave `at` out
+- `at`: for every line, the `[n]` number of the first Tamil word of the
+  stretch each phrase translates, one number per phrase, in order and rising:
+  `"text": "if you have money / you can *spend* it", "at": [0, 3]`. This is
+  what makes a phrase appear when its meaning is said, so take care: point at
+  the word where that stretch's sound begins. Leave `at` out
   only when the chunk has no numbered words. Tamil Whisper often writes an
   English word the speaker said ("story", "busy", "phone") as some other Tamil
   word, or drops it; then count position, not meaning: point at the Tamil word
@@ -99,11 +100,23 @@ Rules:
   shot holds for 1.5 s (they end at the next camera change). Never invent
   numbers or names. Across one video's reels, keep each template to two reels
   at most, give no two reels the same set, and vary `accent`.
-- `titles`: the clip's title in each angle, for the page formats that show one
-  (six words or so, true to what is said, in English unless only Thanglish
-  works): `question` (what it answers), `claim` (its point), `number` (built
-  on a number the speaker says; leave it out if there is none), `quote` (a
-  short line the speaker says, in quotes), `topic` (a label).
+- `titles`: the clip's headline in each hook, for the page formats that show
+  one. A headline is a scroll-stopper, not a summary and never a line the
+  speaker says: it opens a gap the clip closes, or pokes a nerve the viewer
+  has. English, six to nine words, sentence case, no hashtags, no emoji, no
+  "wait for it", no "comment / tag / share" bait (Instagram demotes it). It
+  must be true to the clip and pay off inside it; no numbers or names the clip
+  does not give. One per hook:
+  - `question`: a curiosity gap the viewer needs answered: "Why rich dads
+    are never home"
+  - `claim`: contrarian or uncomfortable, something people will argue with:
+    "Your kids don't need your money"
+  - `number`: leads with a number the speaker says, framed to sting: "His
+    daughter paid $20 for one hour"; leave it out if there is none
+  - `callout`: speaks to someone who will see themselves: "Every busy father
+    needs to hear this"
+  - `warning`: stakes, loss or a hard stop: "You're losing the one thing money
+    can't buy"
 - `bgmAlts`: two more tracks from the BGM bank that fit as well as `bgm`, so
   pages posting the clip do not share one sound; never another clip's `bgm`.
 - `accent`: the graphics' colour for this reel: `lime`, `amber`, `cyan`,
@@ -119,15 +132,15 @@ Rules:
 - `energy`: `low`, `mid` or `high`: which stretch of the track to use. Low
   for reflective, sad or tender clips; mid for advice and hard truths; high
   only for hype, money and victory.
-- If a chunk is too garbled in both tracks to reconstruct honestly, write the
-  `en:` meaning in short English instead of inventing Tamil.
+- If a chunk is too garbled in both tracks to reconstruct honestly, use the
+  `en:` meaning, shortened, rather than inventing.
 
 Format, one file per clip at the path given:
 
 ```json
 { "frame": "tall", "style": "minimal", "bgm": 42, "bgmAlts": [41, 53], "energy": "low", "accent": "cyan",
-  "titles": { "question": "Is money really wealth?", "claim": "Wealth is control, not money", "quote": "\u201cselavu pannalaam\u201d", "topic": "What wealth means" },
+  "titles": { "question": "Why most rich people stay broke", "claim": "Making money won't make you wealthy", "callout": "If you earn well and save nothing", "warning": "Stop confusing income with wealth" },
   "lines": [ { "i": 0, "text": "wealth creation / is not about / making *money*", "at": [0, 2, 5] },
-             { "i": 1, "text": "unga kitta / kaasu irundha / *selavu* pannalaam", "at": [0, 2, 4] } ],
-  "graphics": [ { "kind": "icon", "i": 1, "icon": "coin", "label": "spend vs control" } ] }
+             { "i": 1, "text": "if you have money / you can *spend* it", "at": [0, 2] } ],
+  "graphics": [ { "kind": "sticker", "i": 1, "icon": "coin" } ] }
 ```

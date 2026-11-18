@@ -68,6 +68,9 @@ test("phrases appear when their first word is said; a Whisper time far from the 
   const far = buildLines([{ start: 10, end: 16, text: "unga kitta / kaasu irundha / *selavu* pannalaam", starts: [10.2, 12.9, 13.9] }]);
   assert.deepEqual(far.map((l) => +l.start.toFixed(2)), [10.2, 11.67, 13.9], "the second, 1.2 s off, falls back to the estimate");
   assert.ok(Math.abs(far[2].end - 16) < 1e-9);
+  // English translating Tamil: the estimate follows the Tamil words before each phrase, not the English length.
+  const en = buildLines([{ start: 10, end: 16, text: "if you have money / you can *spend* it", shares: [0, 0.75] }]);
+  assert.deepEqual(en.map((l) => +l.start.toFixed(2)), [10, 14.5]);
 });
 
 test("music stretch follows the clip's energy and never opens on silence", () => {

@@ -19,7 +19,7 @@ test("parseFormats: lists, ranges and all", () => {
 
 test("applyFormat: picks the title by angle with a fallback, the track by slot, the graphics by density", () => {
   const base = Captions.parse({
-    style: "minimal", bgm: 10, bgmAlts: [11], lines: [], titles: { claim: "Money can't buy time", topic: "Time" },
+    style: "minimal", bgm: 10, bgmAlts: [11], lines: [], titles: { claim: "Money can't buy time", warning: "Stop selling your time" },
     graphics: [{ kind: "ring", i: 1 }, { kind: "burst", i: 2 }],
   });
   const f3 = applyFormat(base, 3); // question title, slot 2, light

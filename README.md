@@ -2,7 +2,7 @@
 
 A Claude Code skill that turns a YouTube podcast, or a video file, into
 finished 1080×1920 Instagram Reels. It picks the strongest moments, cuts out
-dead air, adds Thanglish captions and story graphics, and lays music from the
+dead air, adds English captions and story graphics, and lays music from the
 team's BGM bank under the voice. There are no API keys: transcription runs on
 your Mac and Claude Code does the judging.
 

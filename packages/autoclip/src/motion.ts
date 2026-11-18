@@ -10,7 +10,11 @@ export type Line = { start: number; end: number; words: Word[] };
  * One chunk of speech as Claude captions it. In `text`, `*words*` are the big
  * punch tier and " / " breaks a phrase; everything else is the small lead-in.
  */
-export type Spoken = { start: number; end: number; text: string; starts?: number[] };
+export type Spoken = {
+  start: number; end: number; text: string; starts?: number[];
+  /** How far into the chunk each phrase starts (0–1), by the Tamil words before it: English captions translate Tamil speech, so their own length says little about when each phrase is said. */
+  shares?: number[];
+};
 
 /** Longest phrase on screen when Claude gave no " / " break. */
 const MAX_WORDS = 5;
@@ -48,12 +52,14 @@ export function buildLines(spoken: Spoken[]): Line[] {
     const phrases = parsePhrases(s.text);
     const total = phrases.flat().reduce((a, x) => a + weight(x.w), 0);
     if (!total) continue;
-    // Where each phrase falls if the chunk's speech runs at an even rate, by syllables.
+    // Where each phrase falls if the chunk's speech runs at an even rate: by the Tamil words before it, else by its own syllables.
     const per = (s.end - s.start) / total;
-    const even = phrases.map((_, i) => s.start + phrases.slice(0, i).flat().reduce((a, x) => a + weight(x.w), 0) * per);
+    const even = s.shares?.length === phrases.length
+      ? s.shares.map((f) => s.start + f * (s.end - s.start))
+      : phrases.map((_, i) => s.start + phrases.slice(0, i).flat().reduce((a, x) => a + weight(x.w), 0) * per);
     const timed = s.starts && s.starts.length === phrases.length;
     // Whisper's time when it agrees with the even estimate; the estimate when Whisper is far off
-    // (its Tamil words do not always match the Thanglish phrase, and then its time can be a second out).
+    // (its Tamil words do not always match the caption phrase, and then its time can be a second out).
     const starts: number[] = [];
     for (const [i, e] of even.entries()) {
       const w = timed ? s.starts![i] : undefined;
@@ -75,7 +81,7 @@ export function buildLines(spoken: Spoken[]): Line[] {
   return out;
 }
 
-/** Roughly how long a Thanglish word takes to say: its vowel groups (syllables), numbers by their digits, plus a gap. */
+/** Roughly how long a caption word takes to say: its vowel groups (syllables), numbers by their digits, plus a gap. */
 function weight(w: string): number {
   const digits = (w.match(/\d+/g) ?? []).reduce((a, d) => a + Math.min(4, d.length) * 1.5, 0);
   const syllables = (w.toLowerCase().replace(/\d+/g, "").match(/[aeiouy]+/g) ?? []).length;
@@ -84,7 +90,7 @@ function weight(w: string): number {
 
 /**
  * Pin each phrase to the moment its sound begins. Whisper's word times are
- * close but its Tamil words do not always line up with the Thanglish phrases
+ * close but its Tamil words do not always line up with the caption phrases
  * (English words come out as Tamil ones), so a phrase can start a beat early or
  * late. Each start moves to the nearest voiced-run onset within 0.25 s before or
  * 0.35 s after it, keeping phrases in order, and shows `lead` early so the eye

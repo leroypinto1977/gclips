@@ -11,8 +11,8 @@ format 8. The edit, the words and their timing never change. The format sets:
   (`remotion/styles.ts`). No other fonts.
 - **Colour grade:** none, black and white, warm, cool or moody.
 - **Accent colour:** for the motion graphics, the progress bar and title pills.
-- **Title:** which angle the page speaks in (question, claim, number, quote,
-  topic, or no title), and how it is drawn (plain, white box, accent pill).
+- **Title:** which hook the page's headline uses (question, claim, number,
+  callout, warning, or no title), and how it is drawn (plain, white box, accent pill).
 - **Keywords:** in the style's own colour or in the accent.
 - **Graphics:** how many of the clip's graphics it keeps (none, the first one,
   or all).
@@ -39,14 +39,17 @@ posts of one clip out across pages, not all in the same hour.
 Run the normal workflow (prep, score, cut, captions). In each clip's
 captions.json, also write:
 
-- **`titles`**: the clip's title in each angle, true to what the speaker says,
-  in English (or Thanglish when the line only works that way), six words or so:
-  - `question`: what the clip answers, e.g. "Can money buy your dad's time?"
-  - `claim`: its point as a statement, e.g. "Money can't buy everything"
-  - `number`: built on a number the speaker says, e.g. "$20 for one hour with Dad".
-    Leave it out if there is none.
-  - `quote`: a short line the speaker says, in quotes.
-  - `topic`: a label, e.g. "The $20 story"
+- **`titles`**: the clip's headline in each hook. A headline stops the scroll:
+  it opens a gap the clip closes or pokes a nerve the viewer has, and is never
+  a line the speaker says. English, six to nine words, true to the clip, no
+  numbers or names it does not give, no "comment / tag / share" bait:
+  - `question`: a curiosity gap, e.g. "Why rich dads are never home"
+  - `claim`: contrarian, arguable, e.g. "Your kids don't need your money"
+  - `number`: leads with a number the speaker says, e.g. "His daughter paid
+    $20 for one hour". Leave it out if there is none.
+  - `callout`: speaks to someone who sees themselves, e.g. "Every busy father
+    needs to hear this"
+  - `warning`: stakes or loss, e.g. "You're losing the one thing money can't buy"
 - **`bgmAlts`**: two more tracks from the BGM bank that fit the clip as well as
   its `bgm` does. Never reuse one clip's main track as another clip's alternative.
 
@@ -77,31 +80,31 @@ clip. Hand it to the team when they assign pages.
 | 1 | clean | 4:5 picture | Montserrat + Playfair italic (`minimal`) | none | lime | none | style | light | no | bgm |
 | 2 | pulse | full-bleed | Montserrat bold bursts (`kinetic`) | moody | amber | none | accent | full | yes | alt 1 |
 | 3 | headline | 4:5 picture | Montserrat bold bursts (`kinetic`) | none | coral | question, box | style | light | no | alt 2 |
-| 4 | paper | rounded card | Clausten + Europa Grotesk (`clausten`) | warm | white | topic, plain | style | light | no | bgm |
+| 4 | paper | rounded card | Clausten + Europa Grotesk (`clausten`) | warm | white | warning, plain | style | light | no | bgm |
 | 5 | cinema | whole shot on black | Times italic + Krisha (`noteworthy`) | moody | amber | claim, plain | style | none | no | alt 1 |
 | 6 | noir | full-bleed | Gunterz (`gunterz`) | mono | amber | none | style | light | no | alt 2 |
-| 7 | soft | 4:5 picture | Kind Avenue (`kindavenue`) | warm | coral | quote, plain | style | light | no | bgm |
+| 7 | soft | 4:5 picture | Kind Avenue (`kindavenue`) | warm | coral | callout, plain | style | light | no | bgm |
 | 8 | fire | 4:5 picture | Bebas Neue + Script MT (`bebas`) | moody | amber | none | style | full | yes | alt 1 |
 | 9 | signature | rounded card | Autography + Europa Grotesk (`autography`) | cool | white | claim, pill | style | light | no | alt 2 |
 | 10 | spotlight | full-bleed | Montserrat + Playfair italic (`minimal`) | moody | cyan | none | accent | full | no | bgm |
 | 11 | editorial | whole shot on black | Clausten + Europa Grotesk (`clausten`) | cool | cyan | question, plain | style | light | no | alt 1 |
 | 12 | bold | full-bleed | Montserrat bold bursts (`kinetic`) | cool | violet | number, pill | accent | light | no | alt 2 |
-| 13 | monocard | rounded card | Montserrat + Playfair italic (`minimal`) | mono | white | topic, box | style | none | no | bgm |
+| 13 | monocard | rounded card | Montserrat + Playfair italic (`minimal`) | mono | white | warning, box | style | none | no | bgm |
 | 14 | blurfit | whole shot on blur | Bebas Neue + Script MT (`bebas`) | none | coral | question, plain | style | light | no | alt 1 |
 | 15 | teal | 4:5 picture | Times italic + Krisha (`noteworthy`) | cool | cyan | number, box | style | light | yes | alt 2 |
 | 16 | gold | 4:5 picture | Gunterz (`gunterz`) | warm | amber | claim, plain | style | full | no | bgm |
 | 17 | night | whole shot on blur | Montserrat bold bursts (`kinetic`) | moody | violet | none | accent | light | yes | alt 1 |
-| 18 | quiet | whole shot on black | Montserrat + Playfair italic (`minimal`) | none | white | quote, plain | style | none | no | alt 2 |
+| 18 | quiet | whole shot on black | Montserrat + Playfair italic (`minimal`) | none | white | callout, plain | style | none | no | alt 2 |
 | 19 | ember | rounded card | Bebas Neue + Script MT (`bebas`) | warm | coral | number, pill | style | light | no | bgm |
-| 20 | frost | full-bleed | Clausten + Europa Grotesk (`clausten`) | cool | white | quote, box | style | light | no | alt 1 |
-| 21 | ink | 4:5 picture | Autography + Europa Grotesk (`autography`) | mono | white | topic, plain | style | none | no | alt 2 |
+| 20 | frost | full-bleed | Clausten + Europa Grotesk (`clausten`) | cool | white | callout, box | style | light | no | alt 1 |
+| 21 | ink | 4:5 picture | Autography + Europa Grotesk (`autography`) | mono | white | warning, plain | style | none | no | alt 2 |
 | 22 | neon | full-bleed | Gunterz (`gunterz`) | moody | lime | none | accent | full | yes | bgm |
-| 23 | velvet | rounded card | Kind Avenue (`kindavenue`) | moody | violet | quote, plain | style | light | no | alt 1 |
+| 23 | velvet | rounded card | Kind Avenue (`kindavenue`) | moody | violet | callout, plain | style | light | no | alt 1 |
 | 24 | daylight | whole shot on blur | Times italic + Krisha (`noteworthy`) | warm | amber | claim, box | style | light | no | alt 2 |
 | 25 | press | whole shot on black | Montserrat bold bursts (`kinetic`) | mono | white | question, box | style | light | no | bgm |
 | 26 | cream | 4:5 picture | Clausten + Europa Grotesk (`clausten`) | none | amber | none | style | light | yes | alt 1 |
 | 27 | script | full-bleed | Autography + Europa Grotesk (`autography`) | warm | coral | question, pill | style | light | no | alt 2 |
-| 28 | halo | whole shot on blur | Kind Avenue (`kindavenue`) | cool | cyan | topic, plain | style | full | no | bgm |
+| 28 | halo | whole shot on blur | Kind Avenue (`kindavenue`) | cool | cyan | warning, plain | style | full | no | bgm |
 | 29 | storm | whole shot on black | Gunterz (`gunterz`) | cool | cyan | number, plain | style | full | no | alt 1 |
 | 30 | clay | rounded card | Times italic + Krisha (`noteworthy`) | moody | amber | none | accent | light | yes | alt 2 |
 

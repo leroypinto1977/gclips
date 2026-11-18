@@ -28,7 +28,7 @@ export const stem = (c: Candidate) => c.cutFile!.replace(/\.mp4$/, "");
 
 /** Tamil chunks for every rendered reel, cached beside it, plus one brief for Claude to caption them all from. */
 export async function captionBrief(source: Source, candidates: Candidate[], words: Word[], log: (line: string) => void): Promise<string> {
-  const rubric = await readFile(join(import.meta.dirname, "..", "prompts", "thanglish.md"), "utf8");
+  const rubric = await readFile(join(import.meta.dirname, "..", "prompts", "english.md"), "utf8");
   const bank = await loadBank();
   const parts = [
     rubric,
@@ -82,7 +82,11 @@ export async function reelProps(c: Candidate, format?: number) {
     const k = chunk(l.i);
     // Phrase start times from the words Claude pointed at; words Whisper did not time fall back to proportional.
     const starts = l.at?.map((n) => k.words?.[n]?.start).filter((t): t is number => t !== undefined);
-    return { start: k.start, end: k.end, text: l.text, starts: starts?.length === l.at?.length ? starts : undefined };
+    // The same pointers as a share of the chunk's Tamil, by letters, for the even-rate cross-check.
+    const lens = (k.words ?? []).map((w) => w.w.length);
+    const total = lens.reduce((a, b) => a + b, 0);
+    const shares = total && l.at?.every((n) => n < lens.length) ? l.at.map((n) => lens.slice(0, n).reduce((a, b) => a + b, 0) / total) : undefined;
+    return { start: k.start, end: k.end, text: l.text, starts: starts?.length === l.at?.length ? starts : undefined, shares };
   });
   // Phrases pinned to where their sound actually starts in the edit's audio.
   const onsets = await cached<number[]>(`${stem(c)}.onsets.json`, () => speechOnsets(c.cutFile!));

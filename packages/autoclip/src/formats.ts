@@ -18,8 +18,12 @@ export const ENERGIES = ["low", "mid", "high"] as const;
 /** Colour treatments for the whole picture. */
 export const GRADES = ["none", "mono", "warm", "cool", "moody"] as const;
 export type Grade = (typeof GRADES)[number];
-/** The angles a clip's titles are written in; each format shows one, so pages differ in what they say, not only in look. */
-export const ANGLES = ["question", "claim", "number", "quote", "topic"] as const;
+/**
+ * The hooks a clip's titles are written in; each format shows one, so pages differ in what they say, not only in look.
+ * Titles are scroll-stoppers, never a line the speaker says: a curiosity question, a contrarian claim, a number,
+ * a call-out to the viewer, a warning.
+ */
+export const ANGLES = ["question", "claim", "number", "callout", "warning"] as const;
 export type Angle = (typeof ANGLES)[number];
 /** How a title is drawn: white text, a white box, or a pill in the accent colour. */
 export const TITLE_STYLES = ["plain", "box", "pill"] as const;
@@ -50,31 +54,31 @@ export const FORMATS: Record<number, FormatDef> = {
   1: F("clean", "tall", "minimal", "none", "lime", "none", "plain", false, "light", false, 0),
   2: F("pulse", "crop", "kinetic", "moody", "amber", "none", "plain", true, "full", true, 1),
   3: F("headline", "tall", "kinetic", "none", "coral", "question", "box", false, "light", false, 2),
-  4: F("paper", "card", "clausten", "warm", "white", "topic", "plain", false, "light", false, 0),
+  4: F("paper", "card", "clausten", "warm", "white", "warning", "plain", false, "light", false, 0),
   5: F("cinema", "letterbox", "noteworthy", "moody", "amber", "claim", "plain", false, "none", false, 1),
   6: F("noir", "crop", "gunterz", "mono", "amber", "none", "plain", false, "light", false, 2),
-  7: F("soft", "tall", "kindavenue", "warm", "coral", "quote", "plain", false, "light", false, 0),
+  7: F("soft", "tall", "kindavenue", "warm", "coral", "callout", "plain", false, "light", false, 0),
   8: F("fire", "tall", "bebas", "moody", "amber", "none", "plain", false, "full", true, 1),
   9: F("signature", "card", "autography", "cool", "white", "claim", "pill", false, "light", false, 2),
   10: F("spotlight", "crop", "minimal", "moody", "cyan", "none", "plain", true, "full", false, 0),
   11: F("editorial", "letterbox", "clausten", "cool", "cyan", "question", "plain", false, "light", false, 1),
   12: F("bold", "crop", "kinetic", "cool", "violet", "number", "pill", true, "light", false, 2),
-  13: F("monocard", "card", "minimal", "mono", "white", "topic", "box", false, "none", false, 0),
+  13: F("monocard", "card", "minimal", "mono", "white", "warning", "box", false, "none", false, 0),
   14: F("blurfit", "blur", "bebas", "none", "coral", "question", "plain", false, "light", false, 1),
   15: F("teal", "tall", "noteworthy", "cool", "cyan", "number", "box", false, "light", true, 2),
   16: F("gold", "tall", "gunterz", "warm", "amber", "claim", "plain", false, "full", false, 0),
   17: F("night", "blur", "kinetic", "moody", "violet", "none", "plain", true, "light", true, 1),
-  18: F("quiet", "letterbox", "minimal", "none", "white", "quote", "plain", false, "none", false, 2),
+  18: F("quiet", "letterbox", "minimal", "none", "white", "callout", "plain", false, "none", false, 2),
   19: F("ember", "card", "bebas", "warm", "coral", "number", "pill", false, "light", false, 0),
-  20: F("frost", "crop", "clausten", "cool", "white", "quote", "box", false, "light", false, 1),
-  21: F("ink", "tall", "autography", "mono", "white", "topic", "plain", false, "none", false, 2),
+  20: F("frost", "crop", "clausten", "cool", "white", "callout", "box", false, "light", false, 1),
+  21: F("ink", "tall", "autography", "mono", "white", "warning", "plain", false, "none", false, 2),
   22: F("neon", "crop", "gunterz", "moody", "lime", "none", "plain", true, "full", true, 0),
-  23: F("velvet", "card", "kindavenue", "moody", "violet", "quote", "plain", false, "light", false, 1),
+  23: F("velvet", "card", "kindavenue", "moody", "violet", "callout", "plain", false, "light", false, 1),
   24: F("daylight", "blur", "noteworthy", "warm", "amber", "claim", "box", false, "light", false, 2),
   25: F("press", "letterbox", "kinetic", "mono", "white", "question", "box", false, "light", false, 0),
   26: F("cream", "tall", "clausten", "none", "amber", "none", "plain", false, "light", true, 1),
   27: F("script", "crop", "autography", "warm", "coral", "question", "pill", false, "light", false, 2),
-  28: F("halo", "blur", "kindavenue", "cool", "cyan", "topic", "plain", false, "full", false, 0),
+  28: F("halo", "blur", "kindavenue", "cool", "cyan", "warning", "plain", false, "full", false, 0),
   29: F("storm", "letterbox", "gunterz", "cool", "cyan", "number", "plain", false, "full", false, 1),
   30: F("clay", "card", "noteworthy", "moody", "amber", "none", "plain", true, "light", true, 2),
 };
@@ -115,7 +119,7 @@ export const Captions = z.object({
   /** The motion graphics' colour, varied across a video's reels. */
   accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).default("lime"),
   /** The clip's title in each angle, for the formats that show one. */
-  titles: z.object({ question: Title, claim: Title, number: Title, quote: Title, topic: Title }).partial().default({}),
+  titles: z.object({ question: Title, claim: Title, number: Title, callout: Title, warning: Title }).partial().default({}),
   /** Set by a format: the title shown above the picture for the whole reel, and how. */
   title: Title.default(""),
   titleStyle: z.enum(TITLE_STYLES).default("plain"),
@@ -127,8 +131,8 @@ export type CaptionsData = z.infer<typeof Captions>;
 
 /** If a clip has no title in the format's angle, the nearest one it has. */
 const FALLBACK: Record<Angle, Angle[]> = {
-  question: ["question", "claim", "topic"], claim: ["claim", "topic", "question"], number: ["number", "claim", "topic"],
-  quote: ["quote", "claim", "topic"], topic: ["topic", "claim", "question"],
+  question: ["question", "claim", "warning"], claim: ["claim", "warning", "question"], number: ["number", "claim", "question"],
+  callout: ["callout", "claim", "question"], warning: ["warning", "claim", "question"],
 };
 
 /** Graphics for the same kind of beat (a reveal, the payoff): a format turns one into its sibling, so pages share the beat but not the look. */
