@@ -2,19 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMATS, applyFormat, parseFormats, Captions } from "./formats.ts";
 
-test("formats: thirty, numbered 1–30, no two share fonts, layout and grade", () => {
+test("formats: fifty-six, numbered 1–56, no two share fonts, layout and grade", () => {
   const ns = Object.keys(FORMATS).map(Number);
-  assert.deepEqual(ns, Array.from({ length: 30 }, (_, k) => k + 1));
+  assert.deepEqual(ns, Array.from({ length: 56 }, (_, k) => k + 1));
   const looks = ns.map((n) => `${FORMATS[n].style}/${FORMATS[n].frame}/${FORMATS[n].grade}`);
   assert.equal(new Set(looks).size, looks.length, "two formats share a look");
-  assert.equal(new Set(ns.map((n) => FORMATS[n].name)).size, 30, "names are unique");
+  assert.equal(new Set(ns.map((n) => FORMATS[n].name)).size, 56, "names are unique");
 });
 
 test("parseFormats: lists, ranges and all", () => {
   assert.deepEqual(parseFormats("1,2,3,4,8"), [1, 2, 3, 4, 8]);
   assert.deepEqual(parseFormats("3-5, 8"), [3, 4, 5, 8]);
-  assert.equal(parseFormats("all").length, 30);
-  assert.throws(() => parseFormats("31"), /no format 31/);
+  assert.equal(parseFormats("all").length, 56);
+  assert.throws(() => parseFormats("57"), /no format 57/);
 });
 
 test("applyFormat: picks the title by angle with a fallback, the track by slot, the graphics by density", () => {
@@ -32,4 +32,11 @@ test("applyFormat: picks the title by angle with a fallback, the track by slot, 
   // Across the catalogue the ring shows up as each of its siblings, so pages do not all show the same graphic.
   const kinds = new Set(Object.keys(FORMATS).map((n) => applyFormat(base, Number(n)).graphics[0]?.kind).filter(Boolean));
   assert.deepEqual([...kinds].sort(), ["focus", "halo", "outline", "ring"]);
+});
+
+test("page titles: marked words take the punch tier, else the last two", async () => {
+  const { titleTiers } = await import("./pages.ts");
+  assert.deepEqual(titleTiers("5 signs of *true friends*").filter((x) => x.punch).map((x) => x.w), ["true", "friends"]);
+  assert.deepEqual(titleTiers("Is your partner emotionally mature").filter((x) => x.punch).map((x) => x.w), ["emotionally", "mature"]);
+  assert.deepEqual(titleTiers("*Psychology* of fomo").map((x) => x.punch), [true, false, false]);
 });

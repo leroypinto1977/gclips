@@ -13,9 +13,18 @@ import { loadFont as montserrat } from "@remotion/google-fonts/Montserrat";
 import { loadFont as saint } from "@remotion/google-fonts/MrsSaintDelafield";
 import { loadFont as playfair } from "@remotion/google-fonts/PlayfairDisplay";
 import { loadFont as unbounded } from "@remotion/google-fonts/Unbounded";
+import { loadFont as jakarta } from "@remotion/google-fonts/PlusJakartaSans";
+import { loadFont as kalam } from "@remotion/google-fonts/Kalam";
+import { loadFont as baloo } from "@remotion/google-fonts/Baloo2";
+import { loadFont as pinyon } from "@remotion/google-fonts/PinyonScript";
+import { loadFont as oswald } from "@remotion/google-fonts/Oswald";
+import { loadFont as inter } from "@remotion/google-fonts/Inter";
+import { loadFont as alexBrush } from "@remotion/google-fonts/AlexBrush";
+import { loadFont as bodoni } from "@remotion/google-fonts/BodoniModa";
 
 const latin = { subsets: ["latin"] as ["latin"] };
-const f = {
+/** Font family names, shared with the page formats' titles (src/pages.ts). */
+export const FONTS = {
   anton: anton("normal", { weights: ["400"], ...latin }).fontFamily,
   archivo: archivoBlack("normal", { weights: ["400"], ...latin }).fontFamily,
   bebas: bebas("normal", { weights: ["400"], ...latin }).fontFamily,
@@ -26,7 +35,16 @@ const f = {
   playfairItalic: playfair("italic", { weights: ["500", "700"], ...latin }).fontFamily,
   montserrat: montserrat("normal", { weights: ["500", "800", "900"], ...latin }).fontFamily,
   unbounded: unbounded("normal", { weights: ["800", "900"], ...latin }).fontFamily,
+  jakarta: jakarta("normal", { weights: ["700", "800"], ...latin }).fontFamily,
+  kalam: kalam("normal", { weights: ["400", "700"], ...latin }).fontFamily,
+  baloo: baloo("normal", { weights: ["800"], ...latin }).fontFamily,
+  pinyon: pinyon("normal", { weights: ["400"], ...latin }).fontFamily,
+  oswald: oswald("normal", { weights: ["700"], ...latin }).fontFamily,
+  inter: inter("normal", { weights: ["500", "700"], ...latin }).fontFamily,
+  alexBrush: alexBrush("normal", { weights: ["400"], ...latin }).fontFamily,
+  bodoni: bodoni("normal", { weights: ["900"], ...latin }).fontFamily,
 };
+const f = FONTS;
 
 export type Tier = {
   family: string;
@@ -37,6 +55,16 @@ export type Tier = {
   color: string;
   /** Text filled with a gradient instead of a flat colour. */
   gradient?: string;
+  /** Squeezed to this share of its width, for a condensed cut the font lacks. */
+  squeeze?: number;
+  /** Capitalise Each Word. */
+  titleCase?: boolean;
+  /** Letter spacing in em. */
+  tracking?: number;
+  /** In place of the soft drop shadow ("none" for flat text). */
+  shadow?: string;
+  /** A dark outline around each letter. */
+  stroke?: boolean;
 };
 export type StyleDef = { lead: Tier; punch: Tier; align: "center" | "left"; top: string; hook: Tier };
 
@@ -97,12 +125,44 @@ export const STYLES = {
     align: "center", top: "58%",
     hook: { family: `"Europa Grotesk SH", "Europa Grotesk SH Bold", "${f.archivo}"`, weight: 700, size: 64, upper: true, color: "#141414" },
   },
+  // The page formats' caption looks (formats 31–56, src/pages.ts), each after one reference page.
+  ...pageStyles(),
 } satisfies Record<string, StyleDef>;
 
 export type Style = keyof typeof STYLES;
 
+function pageStyles() {
+  const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: `"${family}"`, weight, size, upper: false, color, ...more });
+  const caps = { upper: true };
+  const S = (lead: Tier, punch: Tier = lead, align: "center" | "left" = "center"): StyleDef => ({ lead, punch, align, top: "60%", hook: { ...lead, color: "#141414", size: Math.min(lead.size, 60) } });
+  const glow = "0 0 22px rgba(230,255,59,0.55), 0 2px 6px rgba(0,0,0,0.6)";
+  return {
+    prediction: S(t(f.montserrat, 800, 46, "#E8F23A", caps)),
+    townhall: S(t(f.montserrat, 500, 54, "#FFFFFF", caps), t(f.playfair, 700, 58, "#F3D33B", { ...caps, tracking: 0.25 })),
+    neon: S(t(f.jakarta, 700, 46, "#FFFFFF", { titleCase: true }), t(f.jakarta, 800, 104, "#E6FF3B", { titleCase: true, shadow: glow })),
+    coach: S(t(f.anton, 400, 68, "#FFFFFF", caps), t(f.anton, 400, 84, "#FFFFFF", caps)),
+    verdict: S(t(f.playfair, 700, 62, "#F2E64A", { ...caps, squeeze: 0.7 }), t(f.playfair, 700, 78, "#F2E64A", { ...caps, squeeze: 0.7 })),
+    golden: S(t(f.montserrat, 800, 44, "#FFFFFF", caps), t(f.playfair, 700, 52, "#FFFFFF", caps)),
+    needs: S(t(f.montserrat, 800, 46, "#F5C12A", caps)),
+    duo: S(t(f.playfair, 700, 56, "#F2D64B", { ...caps, squeeze: 0.72 }), t(f.anton, 400, 96, "#FFFFFF", caps)),
+    fomo: S(t(f.playfair, 600, 46, "#E8C46A", { ...caps, squeeze: 0.75 }), t(f.playfair, 700, 54, "#E8C46A", { ...caps, squeeze: 0.75 })),
+    studio: S(t(f.playfair, 700, 46, "#F3E04D", { ...caps, squeeze: 0.72, stroke: true })),
+    film: S(t(f.playfairItalic, 500, 50, "#FFFFFF", { italic: true }), t(f.anton, 400, 120, "#E3241B", caps)),
+    whisper: S(t(f.montserrat, 800, 40, "#FFFFFF"), t(f.saint, 400, 104, "#FFFFFF")),
+    letters: S(t(f.playfair, 500, 44, "#FFFFFF", { tracking: 0.05 }), t(f.saint, 400, 92, "#FFFFFF")),
+    books: S(t(f.montserrat, 800, 58, "#FFFFFF", { ...caps, stroke: true }), t(f.montserrat, 800, 58, "#FFD21F", { ...caps, stroke: true })),
+    revenge: S(t(f.baloo, 800, 66, "#F7A21B"), t(f.baloo, 800, 66, "#FFF3DA")),
+    cinema: S(t(f.montserrat, 800, 46, "#FFFFFF"), t(f.playfairItalic, 500, 84, "#FFFFFF", { italic: true })),
+    values: S(t(f.montserrat, 800, 38, "#F0F23C", caps), t(f.anton, 400, 150, "#F0F23C", caps)),
+    notes: S(t(f.kalam, 700, 46, "#E3F04A"), t(f.montserrat, 800, 44, "#E3F04A", { italic: true })),
+    diary: S(t(f.kalam, 400, 44, "#E6F25A"), t(f.kalam, 700, 48, "#E6F25A")),
+    drive: S(t(f.inter, 500, 40, "#FFFFFF", { shadow: "none" }), t(f.inter, 700, 40, "#FFFFFF", { shadow: "none" })),
+    mastermind: S(t(f.montserrat, 700, 38, "#FFFFFF"), t(f.montserrat, 800, 58, "#FFFFFF", { ...caps, shadow: "none" })),
+  };
+}
+
 /** The real font each style wants, for telling the user which ones are still stand-ins. */
-export const WANTED: Record<Style, string[]> = {
+export const WANTED: Partial<Record<Style, string[]>> = {
   minimal: [],
   kinetic: [],
   clausten: ["Clausten", "Europa Grotesk SH"],

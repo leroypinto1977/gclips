@@ -13,9 +13,11 @@ export type ReelProps = {
   /** How the 16:9 edit sits in the 9:16 frame. */
   frame: Frame;
   segments: Segment[];
+  /** What shows around the picture: black, or a page format's colour. */
+  bg?: string;
 };
 
-export const Reel = ({ video, frame: framing, segments }: ReelProps) => {
+export const Reel = ({ video, frame: framing, segments, bg = "black" }: ReelProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -26,7 +28,7 @@ export const Reel = ({ video, frame: framing, segments }: ReelProps) => {
   // Zoom toward the face inside the box, so the picture never spills out of its frame.
   const originX = ((v.left + faceX * v.width) / box.width) * 100;
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
+    <AbsoluteFill style={{ backgroundColor: bg }}>
       {framing === "blur" && video ? (
         // The whole shot over a blurred, darkened copy of itself filling the frame.
         <OffthreadVideo
@@ -40,7 +42,7 @@ export const Reel = ({ video, frame: framing, segments }: ReelProps) => {
           {video ? (
             <OffthreadVideo
               src={staticFile(video)}
-              style={{ position: "absolute", left: v.left, top: 0, width: v.width, height: v.height, filter: "contrast(1.06) saturate(0.95)" }}
+              style={{ position: "absolute", left: v.left, top: v.top ?? 0, width: v.width, height: v.height, filter: "contrast(1.06) saturate(0.95)" }}
             />
           ) : null}
         </div>

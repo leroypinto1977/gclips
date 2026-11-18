@@ -112,6 +112,21 @@ export function snapLines(lines: Line[], onsets: number[], lead = 0.04): Line[] 
 }
 
 /**
+ * Subtitle lines from clipping phrases: neighbours said back to back (under
+ * 0.35 s apart) join while the line stays within `max` words, for the page
+ * formats that show whole sentences instead of one to three words at a time.
+ */
+export function joinLines(lines: Line[], max: number): Line[] {
+  const out: Line[] = [];
+  for (const l of lines) {
+    const last = out.at(-1);
+    if (last && last.words.length + l.words.length <= max && l.start - last.end < 0.35) out[out.length - 1] = { start: last.start, end: l.end, words: [...last.words, ...l.words] };
+    else out.push(l);
+  }
+  return out;
+}
+
+/**
  * How far the slow push-in travels across one camera shot: the only camera
  * move. The trials' punch-ins on keywords and zoom-outs on cuts read as too
  * much zooming, so they are gone; a 3% drift over a whole shot is felt, not seen.

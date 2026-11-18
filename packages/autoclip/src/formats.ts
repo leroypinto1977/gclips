@@ -11,12 +11,13 @@
 import { z } from "zod";
 import { ACCENTS, Graphic, type Accent } from "./bank.ts";
 import { STYLES, type Style } from "../remotion/styles.ts";
+import { PAGES, type PageLook } from "./pages.ts";
 
-export const FRAMES = ["tall", "letterbox", "card", "crop", "blur"] as const;
+export const FRAMES = ["tall", "letterbox", "card", "crop", "blur", "photo", "square", "framed", "wide", "classic", "inset"] as const;
 export type Frame = (typeof FRAMES)[number];
 export const ENERGIES = ["low", "mid", "high"] as const;
 /** Colour treatments for the whole picture. */
-export const GRADES = ["none", "mono", "warm", "cool", "moody"] as const;
+export const GRADES = ["none", "mono", "warm", "cool", "moody", "sepia"] as const;
 export type Grade = (typeof GRADES)[number];
 /**
  * The hooks a clip's titles are written in; each format shows one, so pages differ in what they say, not only in look.
@@ -41,14 +42,17 @@ export type FormatDef = {
   progress: boolean;
   /** Which of the clip's tracks: 0 its `bgm`, 1 and 2 its `bgmAlts`. */
   music: 0 | 1 | 2;
+  /** The page formats' (31–56) own caption and title treatment. */
+  look?: PageLook;
 };
 
 const F = (name: string, frame: Frame, style: Style, grade: Grade, accent: Accent, title: Angle | "none", titleStyle: TitleStyle, punchAccent: boolean, density: Density, progress: boolean, music: 0 | 1 | 2): FormatDef =>
   ({ name, frame, style, grade, accent, title, titleStyle, punchAccent, density, progress, music });
 
 /**
- * The thirty formats. No two share fonts, layout and grade, and neighbours
- * differ in title angle and track, so pages posting one clip stay distinct.
+ * The formats. No two share fonts, layout and grade, and neighbours differ in
+ * title angle and track, so pages posting one clip stay distinct. 1–30 are
+ * built from the style bank; 31–56 rebuild reference pages (src/pages.ts).
  */
 export const FORMATS: Record<number, FormatDef> = {
   1: F("clean", "tall", "minimal", "none", "lime", "none", "plain", false, "light", false, 0),
@@ -81,6 +85,7 @@ export const FORMATS: Record<number, FormatDef> = {
   28: F("halo", "blur", "kindavenue", "cool", "cyan", "warning", "plain", false, "full", false, 0),
   29: F("storm", "letterbox", "gunterz", "cool", "cyan", "number", "plain", false, "full", false, 1),
   30: F("clay", "card", "noteworthy", "moody", "amber", "none", "plain", true, "light", true, 2),
+  ...PAGES,
 };
 
 /** The folder a format's reels go in: F03-headline. */

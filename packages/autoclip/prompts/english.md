@@ -106,7 +106,9 @@ Rules:
   has. English, six to nine words, sentence case, no hashtags, no emoji, no
   "wait for it", no "comment / tag / share" bait (Instagram demotes it). It
   must be true to the clip and pay off inside it; no numbers or names the clip
-  does not give. One per hook:
+  does not give. Mark the closing run that carries it with asterisks ("Why his
+  daughter broke *her piggy bank*"): the page formats that set titles in two
+  tiers show it big under the rest. One per hook:
   - `question`: a curiosity gap the viewer needs answered: "Why rich dads
     are never home"
   - `claim`: contrarian or uncomfortable, something people will argue with:

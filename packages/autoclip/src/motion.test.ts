@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildLines, parsePhrases, pushAt, segmentAt, shotsOf, sourceRanges, snapLines } from "./motion.ts";
+import { buildLines, joinLines, parsePhrases, pushAt, segmentAt, shotsOf, sourceRanges, snapLines } from "./motion.ts";
 import { bestWindow, rankWindows, tracksFrom, youtubeId } from "./bgm.ts";
 import { looped, onsetsOf, speechChunks, unloop } from "./captions.ts";
 import type { Segment, Shot } from "./types.ts";
@@ -106,4 +106,12 @@ test("snapLines: a phrase moves to the nearest onset in reach, shows a touch ear
   assert.ok(out[0].words[1].start > out[0].start && out[0].words[1].start < out[0].end);
   assert.ok(Math.abs(out[1].start - 1.66) < 1e-9);
   assert.equal(snapLines([line(5, 6)], [2])[0].start, 5 - 0.04, "no onset in reach: unchanged but for the lead");
+});
+
+test("subtitle lines: phrases said back to back join up to the word limit", () => {
+  const w = (x: string, a: number) => ({ w: x, start: a, end: a + 0.3, punch: false });
+  const l = (a: number, b: number, ...xs: string[]) => ({ start: a, end: b, words: xs.map((x, i) => w(x, a + i * 0.3)) });
+  const out = joinLines([l(0, 0.6, "if", "you"), l(0.7, 1.3, "have", "money"), l(1.4, 2, "you", "can"), l(3, 3.5, "spend")], 5);
+  assert.deepEqual(out.map((x) => x.words.map((y) => y.w).join(" ")), ["if you have money", "you can", "spend"]);
+  assert.deepEqual([out[0].start, out[0].end], [0, 1.3]);
 });

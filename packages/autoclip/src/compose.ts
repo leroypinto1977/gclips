@@ -8,12 +8,13 @@ import { buildLines, snapLines, sourceRanges, type Spoken } from "./motion.ts";
 import { fetchTrack, loadBank, musicStart, type Track } from "./bgm.ts";
 import { cached, exists, readJson } from "./shared.ts";
 import { timed } from "./bank.ts";
-import { Captions, ENERGIES, applyFormat } from "./formats.ts";
+import { Captions, ENERGIES, FORMATS, applyFormat } from "./formats.ts";
 import { WANTED, type Style } from "../remotion/styles.ts";
 
 export { Captions, ENERGIES, FRAMES, type Frame } from "./formats.ts";
 
-const STYLE_NOTES: Record<Style, string> = {
+/** The styles Claude picks from; the page formats' own styles (src/pages.ts) are set by a format, never chosen. */
+const STYLE_NOTES: Partial<Record<Style, string>> = {
   minimal: "Clipping look. Small lowercase sans, the key word large in an italic serif. Calm, wise, quotable: the most common style in the team's clipping reels.",
   kinetic: "Clipping look. Bold lowercase sans in bursts, key words huge. Intense, motivational, punchy.",
   clausten: "Clausten + Europa Grotesk SH Bold. Cream serif lead-in over wide beige caps. Calm authority, advice, explainers.",
@@ -96,6 +97,8 @@ export async function reelProps(c: Candidate, format?: number) {
   const props = {
     video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent, title, titleStyle, grade, punchAccent, progress,
     segments: plan.segments,
+    /** The page format's caption and title treatment, and the colour around its picture. */
+    look: format ? FORMATS[format].look : undefined, bg: (format && FORMATS[format].look?.bg) || "black",
   };
   return { props, bgm, energy };
 }
@@ -151,7 +154,7 @@ export async function warnStandIns(styles: Style[], log: (line: string) => void)
   const files = (await Promise.all(dirs.map((dir) => readdir(dir).catch(() => [] as string[])))).flat().map((f) => f.toLowerCase().replace(/[^a-z0-9]/g, ""));
   const missing = new Set<string>();
   for (const style of styles) {
-    for (const font of WANTED[style]) {
+    for (const font of WANTED[style] ?? []) {
       const key = font.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!files.some((f) => f.includes(key))) missing.add(font);
     }

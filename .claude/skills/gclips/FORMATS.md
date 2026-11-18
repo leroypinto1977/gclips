@@ -6,10 +6,13 @@ on the page that posts format 3, and in format 8 on the page that posts
 format 8. The edit, the words and their timing never change. The format sets:
 
 - **Layout:** a 4:5 picture, a rounded card, full-bleed, the whole shot on
-  black, or the whole shot over a blurred copy of itself.
-- **Caption fonts:** always one of the eight styles in the bank
-  (`remotion/styles.ts`). No other fonts.
-- **Colour grade:** none, black and white, warm, cool or moody.
+  black, or the whole shot over a blurred copy of itself. Formats 31–56 add a
+  photo band, a square, a lower 4:5 picture, landscape 16:9, 4:3, and a rounded
+  landscape card on a colour.
+- **Caption fonts:** formats 1–30 use the eight styles in the bank
+  (`remotion/styles.ts`). Formats 31–56 use the styles rebuilt from the
+  reference pages, in free Google fonts matched to them.
+- **Colour grade:** none, black and white, warm, cool, moody or sepia.
 - **Accent colour:** for the motion graphics, the progress bar and title pills.
 - **Title:** which hook the page's headline uses (question, claim, number,
   callout, warning, or no title), and how it is drawn (plain, white box, accent pill).
@@ -114,4 +117,46 @@ are installed on the Mac that renders. The render names any stand-ins it used.
 
 No two formats share fonts, layout and grade (a test checks this). Changing a
 format changes that page's look for every future clip, so add new formats at
-the end (31, 32, …) rather than editing one a page already uses.
+the end (57, 58, …) rather than editing one a page already uses.
+
+## Formats 31–56: rebuilt from reference pages
+
+Each one rebuilds one reference reel the team picked (November 2026): its
+layout, caption type, title treatment and grade, set in `src/pages.ts`. They
+keep no motion graphics, progress bar or hook card, because the references
+have none. Not copied: the pages' logos, handles and end cards, their B-roll
+cut-aways (the edit has none to give), and name tags (a clip names no
+speaker). Titles in two tiers show the title's `*marked*` closing words big
+under the rest (the last two words when nothing is marked). The title-only
+formats (44, 47–50) show no captions, like their references.
+
+[formats-pages.jpg](formats-pages.jpg) shows one frame of each, numbered.
+
+| # | Name | Reference | Layout | Captions | Title | Grade |
+|---|---|---|---|---|---|---|
+| 31 | prediction | figuringout.co Df2Svx1sqMa | photo band | small yellow Montserrat caps on the picture | claim, white condensed caps above | none |
+| 32 | townhall | figuringout.co Df2SM70MQwd | landscape | white Montserrat caps, keywords spaced yellow serif | callout, white lower-third bar for 6 s | none |
+| 33 | glow | figuringout.co Df2RoSsseWP | full-bleed | Title Case, keywords big neon yellow, lights up word by word | none | none |
+| 34 | coach | figuringout.co Df1heposkRb | landscape | white condensed caps | none | none |
+| 35 | verdict | figuringout.co DfzvDyfMi7A | whole shot on black | yellow condensed serif caps | warning, red condensed caps above | none |
+| 36 | golden | figuringout.co DfzoDLCxDw4 | photo band | white Montserrat caps, keywords serif caps | question, yellow-green condensed caps above | none |
+| 37 | needs | figuringout.co DfrzlsdsMqN | photo band | small gold Montserrat caps | number, heavy white caps above | none |
+| 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | yellow condensed serif caps, keywords big white condensed | none | none |
+| 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | gold condensed serif caps | claim, white bar, keywords red | none |
+| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | small outlined yellow condensed serif caps | none | none |
+| 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | italic serif, keywords big red condensed caps | none | warm |
+| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | small bold white, keywords in script | none | none |
+| 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | serif subtitles, keywords in script | none | none |
+| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, script over orange condensed caps, bottom right | sepia |
+| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | outlined Montserrat caps, keywords in rotating colours | none | none |
+| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | rounded heavy sans, orange over cream | none | none |
+| 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, white caps with italic serif keywords, above | none |
+| 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, small sans over big red serif caps | mono |
+| 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, white caps over yellow script, on the picture | moody |
+| 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, yellow script over yellow heavy caps | mono |
+| 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | bold white, keywords italic serif | none | none |
+| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | small yellow caps, keywords huge yellow condensed | none | none |
+| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | yellow handwriting subtitles, keywords bold italic | none | none |
+| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | lighter yellow handwriting subtitles, lower | none | none |
+| 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on dark green | subtitles in black boxes | callout, serif caps, keywords red | none |
+| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | small bold white, keywords caps on a red box | none | none |

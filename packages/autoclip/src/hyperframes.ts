@@ -15,11 +15,20 @@ import { getInfo as montserrat } from "@remotion/google-fonts/Montserrat";
 import { getInfo as saint } from "@remotion/google-fonts/MrsSaintDelafield";
 import { getInfo as playfair } from "@remotion/google-fonts/PlayfairDisplay";
 import { getInfo as unbounded } from "@remotion/google-fonts/Unbounded";
+import { getInfo as jakarta } from "@remotion/google-fonts/PlusJakartaSans";
+import { getInfo as kalam } from "@remotion/google-fonts/Kalam";
+import { getInfo as baloo } from "@remotion/google-fonts/Baloo2";
+import { getInfo as pinyon } from "@remotion/google-fonts/PinyonScript";
+import { getInfo as oswald } from "@remotion/google-fonts/Oswald";
+import { getInfo as inter } from "@remotion/google-fonts/Inter";
+import { getInfo as alexBrush } from "@remotion/google-fonts/AlexBrush";
+import { getInfo as bodoni } from "@remotion/google-fonts/BodoniModa";
 import type { Candidate } from "./types.ts";
 import { bundleReel, clipMusic, finalName, reelProps, renderReel, stem, warnStandIns } from "./compose.ts";
-import { SHADOW, TITLE_Y, WIDTH, captionTop, place } from "./look.ts";
+import { SHADOW, TITLE_Y, WIDTH, canvas, captionTop, place } from "./look.ts";
+import { titleTiers } from "./pages.ts";
 import { formatDir, type Grade } from "./formats.ts";
-import { segmentAt, type Line } from "./motion.ts";
+import { joinLines, segmentAt, type Line } from "./motion.ts";
 import { mixUnder } from "./bgm.ts";
 import { ACCENTS, bankCss, esc, n, renderGraphic, sfxTags, varietyWarnings, type Ctx, type Sfx, type Sound } from "./bank.ts";
 import { exists, run } from "./shared.ts";
@@ -31,7 +40,7 @@ export const HYPERFRAMES = "hyperframes@0.9.56";
 const NPX = join(dirname(process.execPath), "npx");
 
 type FontInfo = { fontFamily: string; fonts: Record<string, Record<string, Record<string, string>>> };
-const GOOGLE: Record<string, () => FontInfo> = Object.fromEntries([anton, archivoBlack, bebas, fraunces, lobster, montserrat, saint, playfair, unbounded].map((g) => [g().fontFamily, g as () => FontInfo]));
+const GOOGLE: Record<string, () => FontInfo> = Object.fromEntries([anton, archivoBlack, bebas, fraunces, lobster, montserrat, saint, playfair, unbounded, jakarta, kalam, baloo, pinyon, oswald, inter, alexBrush, bodoni].map((g) => [g().fontFamily, g as () => FontInfo]));
 const GAP = 0.26;
 /** The style's fonts as @font-face rules: Google stand-ins downloaded into the project, the team's own fonts by local name. */
 async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
@@ -60,9 +69,12 @@ async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
   return [...rules].join("\n      ");
 }
 
-const tierCss = (t: Tier) =>
-  `font-family: ${t.family.replace(/"/g, "'")}; font-weight: ${t.weight}; font-style: ${t.italic ? "italic" : "normal"}; font-size: ${t.size}px; line-height: 1.04; text-transform: ${t.upper ? "uppercase" : "none"}; letter-spacing: ${t.upper ? "0.01em" : "0"};` +
-  (t.gradient ? "" : ` color: ${t.color}; text-shadow: ${SHADOW};`);
+/** A tier's type. `row`: also its squeeze, which only a whole row can take (a squeezed word would leave gaps). */
+const tierCss = (t: Tier, row = true) =>
+  `font-family: ${t.family.replace(/"/g, "'")}; font-weight: ${t.weight}; font-style: ${t.italic ? "italic" : "normal"}; font-size: ${t.size}px; line-height: 1.04; text-transform: ${t.upper ? "uppercase" : t.titleCase ? "capitalize" : "none"}; letter-spacing: ${t.tracking ?? (t.upper ? 0.01 : 0)}em;` +
+  (t.gradient ? "" : ` color: ${t.color}; text-shadow: ${t.shadow ?? SHADOW};`) +
+  (t.stroke ? " -webkit-text-stroke: 2px rgba(0,0,0,0.85); paint-order: stroke fill;" : "") +
+  (row && t.squeeze ? ` transform: scaleX(${t.squeeze});` : "");
 /** A gradient fill goes on each word, not the row, or animating the word breaks the clip. */
 const fillCss = (cls: string, t: Tier) =>
   t.gradient ? `.${cls} .w { background-image: ${t.gradient}; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }` : "";
@@ -73,6 +85,7 @@ const GRADE_CSS: Record<Exclude<Grade, "none">, string> = {
   warm: "sepia(0.3) saturate(1.25) brightness(1.03)",
   cool: "saturate(0.8) hue-rotate(-8deg) contrast(1.06) brightness(0.96)",
   moody: "contrast(1.25) brightness(0.82) saturate(0.8)",
+  sepia: "grayscale(1) sepia(0.55) contrast(1.08) brightness(0.95)",
 };
 type Props = Awaited<ReturnType<typeof reelProps>>["props"];
 
@@ -81,7 +94,12 @@ const until = (lines: Line[], i: number) => Math.max(lines[i].end, Math.min(line
 
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
 async function writeProject(props: Props, dir: string, picture: string, music: { file: string; start: number }) {
-  const { duration, lines, graphics, hook, frame, segments, title } = props;
+  const { duration, lines, graphics, hook, frame, segments, title, look } = props;
+  const { w: W, h: H } = canvas(frame);
+  const maxW = W === 1080 ? WIDTH : W - 240;
+  const cap = look?.captions === "none" ? undefined : (look?.captions ?? {});
+  const reveal = cap?.reveal ?? "word";
+  const pageTitle = title && look?.title ? look.title : undefined;
   const accent = ACCENTS[props.accent];
   const style: { lead: Tier; punch: Tier; hook: Tier; align: "center" | "left" } = STYLES[props.style];
   // A format can set the keywords in its accent colour instead of the style's own.
@@ -90,7 +108,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   await copyFile(picture, join(dir, "assets", "picture.mp4"));
   const musicFile = `music${extname(music.file)}`;
   await copyFile(music.file, join(dir, "assets", musicFile));
-  const faces = await fontFaces([s.lead, s.punch, s.hook, { family: '"Montserrat"', weight: 700, size: 34, upper: false, color: "" }, { family: '"Montserrat"', weight: 900, size: 104, upper: false, color: "" }], dir);
+  const faces = await fontFaces([s.lead, s.punch, s.hook, { family: '"Montserrat"', weight: 700, size: 34, upper: false, color: "" }, { family: '"Montserrat"', weight: 900, size: 104, upper: false, color: "" }, ...(pageTitle ? [pageTitle.lead, pageTitle.punch ?? pageTitle.lead] : [])], dir);
   const left = s.align === "left";
   const tweens: string[] = [];
   /** Full-frame layers over the picture, under the text: the flashback grade and the glow. */
@@ -99,26 +117,66 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   const sounds: Sound[] = [];
   const sound = (name: Sfx, at: number, volume: number) => sounds.push({ name, at, volume });
 
-  const captions = lines.map((l, i) => {
-    const top = captionTop(frame, segmentAt(segments, l.start + 0.01));
-    const rows: Line["words"][] = [];
-    for (const w of l.words) rows.at(-1)?.[0].punch === w.punch ? rows.at(-1)!.push(w) : rows.push([w]);
-    const html = rows.map((row, r) => {
-      const tier = row[0].punch ? s.punch : s.lead;
-      const words = row.map((w, k) => {
-        const id = `cap-${i}-${r}-${k}`;
-        tweens.push(
-          w.punch
-            // Keywords settle in from slightly larger, with no bounce: calm, not punchy.
-            ? `tl.fromTo("#${id}", { opacity: 0, scale: 1.06${tier.gradient ? "" : `, filter: "blur(5px)"`} }, { opacity: 1, scale: 1${tier.gradient ? "" : `, filter: "blur(0px)"`}, duration: 0.32, ease: "power3.out" }, ${n(w.start)});`
-            : `tl.fromTo("#${id}", { opacity: 0, y: 8, filter: "blur(4px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, ${n(w.start)});`,
-        );
-        return `<span id="${id}" class="w">${esc(w.w)}</span>`;
+  // A page format can join phrases into subtitle lines, or show no captions at all.
+  const shown = !cap ? [] : cap.join ? joinLines(lines, cap.join) : lines;
+  const captions = shown.map((l, i) => {
+    const top = cap?.y ?? captionTop(frame, segmentAt(segments, l.start + 0.01));
+    const tint = (punch: boolean) => (punch && cap?.cycle ? ` style="color: ${cap.cycle[i % cap.cycle.length]}"` : "");
+    const word = (w: Line["words"][number], id: string, cls: string) => {
+      const tier = w.punch ? s.punch : s.lead;
+      if (reveal === "karaoke") tweens.push(`tl.fromTo("#${id}", { opacity: 0.3 }, { opacity: 1, duration: 0.12, ease: "none" }, ${n(w.start)});`);
+      else if (reveal === "word") tweens.push(
+        w.punch
+          // Keywords settle in from slightly larger, with no bounce: calm, not punchy.
+          ? `tl.fromTo("#${id}", { opacity: 0, scale: 1.06${tier.gradient ? "" : `, filter: "blur(5px)"`} }, { opacity: 1, scale: 1${tier.gradient ? "" : `, filter: "blur(0px)"`}, duration: 0.32, ease: "power3.out" }, ${n(w.start)});`
+          : `tl.fromTo("#${id}", { opacity: 0, y: 8, filter: "blur(4px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, ${n(w.start)});`,
+      );
+      return `<span id="${id}" class="w${cls}">${esc(w.w)}</span>`;
+    };
+    let html: string;
+    if (cap?.join || cap?.inline) {
+      // One row, each word in its own tier.
+      const sq = s.lead.squeeze;
+      html = `<div class="row"${sq ? ` data-sq="${sq}" style="transform: scaleX(${sq})"` : ""}>${l.words.map((w, k) => word(w, `cap-${i}-0-${k}`, w.punch ? " tp" : " tl")).join("")}</div>`;
+    } else {
+      const rows: Line["words"][] = [];
+      for (const w of l.words) rows.at(-1)?.[0].punch === w.punch ? rows.at(-1)!.push(w) : rows.push([w]);
+      html = rows.map((row, r) => {
+        const tier = row[0].punch ? s.punch : s.lead;
+        const words = row.map((w, k) => word(w, `cap-${i}-${r}-${k}`, "")).join("");
+        return `<div class="row ${row[0].punch ? "punch" : "lead"}"${tier.squeeze ? ` data-sq="${tier.squeeze}"` : ""}${tint(row[0].punch)}>${words}</div>`;
       }).join("");
-      return `<div class="row ${row[0].punch ? "punch" : "lead"}">${words}</div>`;
-    }).join("");
-    return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(lines, i), duration) - l.start)}" data-track-index="3" style="top: ${top}px">${html}</div>`;
+    }
+    if (reveal === "line") tweens.push(`tl.fromTo("#cap-${i}", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.18, ease: "power2.out" }, ${n(l.start)});`);
+    return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(shown, i), duration) - l.start)}" data-track-index="3" style="top: ${top}px">${html}</div>`;
   });
+
+  // A page format's title: two tiers, stacked or in one run, wherever its reference page puts it.
+  let titleHtml = "";
+  if (pageTitle) {
+    const runs: { punch: boolean; words: string[] }[] = [];
+    for (const x of pageTitle.punch ? titleTiers(title) : [{ w: title.replace(/\*/g, ""), punch: false }]) {
+      if (runs.at(-1)?.punch === x.punch) runs.at(-1)!.words.push(x.w);
+      else runs.push({ punch: x.punch, words: [x.w] });
+    }
+    const tag = pageTitle.stack ? "div" : "span";
+    titleHtml = runs.map((r) => `<${tag} class="${r.punch ? "tp" : "tl"}">${esc(r.words.join(" "))}</${tag}>`).join(pageTitle.stack ? "" : " ");
+    const len = pageTitle.until ? Math.min(pageTitle.until, duration) : duration;
+    tweens.push(`tl.fromTo("#ptitle .tb", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);`);
+    if (pageTitle.until) tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
+    titleHtml = `<div id="ptitle" class="clip" data-start="0" data-duration="${n(len)}" data-track-index="6"><div class="tb">${titleHtml}</div></div>`;
+  }
+  const pt = pageTitle;
+  const pageCss = [
+    cap?.join || cap?.inline ? `.caption .row { font-size: ${s.lead.size}px; } .row .tl { ${tierCss(s.lead, false)} } .row .tp { ${tierCss(s.punch, false)} }` : "",
+    cap?.box ? `.caption .row { background: ${cap.box}; padding: 6px 16px 8px; border-radius: 4px; }` : "",
+    cap?.punchBox ? `.caption .punch { background: ${cap.punchBox}; padding: 4px 18px 2px; }` : "",
+    pt ? `#ptitle { position: absolute; left: 0; width: ${W}px; top: ${pt.y}px; transform: translateY(-50%); display: flex; justify-content: ${pt.align === "right" ? "flex-end" : "center"}; padding: 0 ${pt.align === "right" ? 90 : 60}px; }
+      #ptitle .tb { ${tierCss(pt.lead, false)} max-width: ${W - 160}px; text-align: ${pt.align}; line-height: 1.08; ${pt.box ? `background: ${pt.box}; padding: 8px 18px;` : ""} }
+      #ptitle .tl { ${tierCss(pt.lead, false)} ${pt.box ? "text-shadow: none;" : ""} }
+      #ptitle .tp { ${tierCss(pt.punch ?? pt.lead, false)} ${pt.box ? "text-shadow: none;" : ""} }
+      #ptitle div { display: block; }` : "",
+  ].join("\n      ");
 
   // Motion graphics from the bank, each placed around the speaker in the shot it starts in.
   const ctx: Ctx = { dir, picture, frame, segments, duration, accent, tweens, overlays, sounds };
@@ -135,45 +193,46 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   }
   // A format's title stays above the picture for the whole reel (after the hook card, if there is one).
   const titleAt = hook ? 2.5 : 0;
-  if (title) tweens.push(`tl.fromTo("#title .t", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${n(titleAt + 0.1)});`);
+  if (title && !pageTitle) tweens.push(`tl.fromTo("#title .t", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${n(titleAt + 0.1)});`);
   if (props.progress) tweens.push(`tl.fromTo("#progress .fillbar", { scaleX: 0 }, { scaleX: 1, duration: ${n(duration)}, ease: "none" }, 0);`);
   const progressY = frame === "crop" ? 270 : place(frame, segments[0]).box.top;
 
   const html = `<!doctype html>
-<html lang="en" data-resolution="portrait">
+<html lang="en" data-resolution="${W > H ? "landscape" : "portrait"}">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=1080, height=1920" />
+    <meta name="viewport" content="width=${W}, height=${H}" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       ${faces}
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: ${props.bg}; }
       #root { position: relative; width: 100%; height: 100%; }
-      #picture { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: contain; }
-      .caption { position: absolute; left: 0; width: 1080px; display: flex; flex-direction: column; gap: 6px; align-items: ${left ? "flex-start" : "center"}; padding-left: ${left ? 64 : 0}px; overflow: visible; }
-      .row { display: flex; flex-wrap: nowrap; max-width: ${WIDTH}px; gap: 0.08em ${GAP}em; justify-content: ${left ? "flex-start" : "center"}; }
+      #picture { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; object-fit: contain; }
+      .caption { position: absolute; left: 0; width: ${W}px; display: flex; flex-direction: column; gap: 6px; align-items: ${left ? "flex-start" : "center"}; padding-left: ${left ? 64 : 0}px; overflow: visible; }
+      .row { display: flex; flex-wrap: nowrap; max-width: ${maxW}px; align-items: baseline; gap: 0.08em ${GAP}em; justify-content: ${left ? "flex-start" : "center"}; }
       .row .w { display: inline-block; white-space: nowrap; }
       .lead { ${tierCss(s.lead)} }
       .punch { ${tierCss(s.punch)} }
       ${fillCss("lead", s.lead)} ${fillCss("punch", s.punch)}
       ${bankCss(ctx.accent)}
+      ${pageCss}
       .grade { position: absolute; inset: 0; pointer-events: none; }
-      #title { position: absolute; left: 0; width: 1080px; top: ${TITLE_Y[frame]}px; transform: translateY(-50%); display: flex; justify-content: center; }
+      #title { position: absolute; left: 0; width: ${W}px; top: ${TITLE_Y[frame]}px; transform: translateY(-50%); display: flex; justify-content: center; }
       #title .t { ${tierCss({ ...s.hook, size: Math.min(64, Math.round(s.hook.size * 0.8)), gradient: undefined })} max-width: 900px; text-align: center; line-height: 1.12; }
       #title .plain { color: #fff; text-shadow: ${SHADOW}; }
       #title .box { color: #141414; text-shadow: none; background: #fff; padding: 16px 30px; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
       #title .pill { color: #111; text-shadow: none; background: ${accent}; padding: 12px 34px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-      #progress { position: absolute; left: 0; width: 1080px; height: 6px; background: rgba(255,255,255,0.15); }
+      #progress { position: absolute; left: 0; width: ${W}px; height: 6px; background: rgba(255,255,255,0.15); }
       #progress .fillbar { height: 100%; background: ${accent}; transform-origin: left center; box-shadow: 0 0 10px ${accent}; }
       #warm { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
       #warm .card { ${tierCss({ ...s.hook, gradient: undefined })} }
-      #hook { position: absolute; left: 0; top: 192px; width: 1080px; display: flex; justify-content: center; }
+      #hook { position: absolute; left: 0; top: 192px; width: ${W}px; display: flex; justify-content: center; }
       #hook .card { ${tierCss({ ...s.hook, gradient: undefined })} text-shadow: none; text-align: center; line-height: 1.12; background: #fff; border-radius: 24px; padding: 22px 34px; max-width: 900px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="${W}" data-height="${H}">
       <video id="picture" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="0" src="assets/picture.mp4" playsinline data-has-audio="true"></video>
       ${props.grade !== "none" ? `<div id="grade" class="clip grade" data-start="0" data-duration="${n(duration)}" data-track-index="5" style="backdrop-filter: ${GRADE_CSS[props.grade]}; -webkit-backdrop-filter: ${GRADE_CSS[props.grade]}"></div>` : ""}
       ${overlays.join("\n      ")}
@@ -181,7 +240,8 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       ${await sfxTags(sounds, dir, duration)}
       <audio id="music" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="1" data-media-start="${n(music.start)}" data-volume="0.3" data-fade-in="0.6" data-fade-out="1.5" src="assets/${musicFile}"></audio>
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
-      ${title ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}">${esc(title)}</div></div>` : ""}
+      ${titleHtml}
+      ${title && !pageTitle ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}">${esc(title)}</div></div>` : ""}
       ${gfx.join("\n      ")}
       ${captions.join("\n      ")}
       <div id="warm" aria-hidden="true"><span class="lead">Aa</span><span class="punch">Aa</span><span class="card">Aa</span></div>
@@ -193,15 +253,20 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       const pen = document.createElement("canvas").getContext("2d");
       function fit() {
         for (const row of document.querySelectorAll(".row")) {
-          const cs = getComputedStyle(row);
-          const size = parseFloat(cs.fontSize);
-          pen.font = cs.fontStyle + " " + cs.fontWeight + " " + size + "px " + cs.fontFamily;
-          const words = [...row.querySelectorAll(".w")].map((w) => (cs.textTransform === "uppercase" ? w.textContent.toUpperCase() : w.textContent));
-          const spacing = parseFloat(cs.letterSpacing) || 0;
-          const width = words.reduce((a, w) => a + pen.measureText(w).width + spacing * w.length, 0) + ${GAP} * size * (words.length - 1);
-          const k = Math.min(1, ${WIDTH} / width);
-          if (k < 0.6) { row.style.fontSize = size * 0.6 + "px"; row.style.flexWrap = "wrap"; }
-          else row.style.fontSize = size * k + "px";
+          const words = [...row.querySelectorAll(".w")];
+          let width = 0;
+          for (const [i, w] of words.entries()) {
+            // Each word in its own type: subtitle rows mix tiers in one row.
+            const cs = getComputedStyle(w);
+            const size = parseFloat(cs.fontSize);
+            pen.font = cs.fontStyle + " " + cs.fontWeight + " " + size + "px " + cs.fontFamily;
+            const text = cs.textTransform === "uppercase" ? w.textContent.toUpperCase() : w.textContent;
+            width += pen.measureText(text).width + (parseFloat(cs.letterSpacing) || 0) * text.length + (i ? ${GAP} * size : 0);
+          }
+          const k = Math.min(1, ${maxW} / (width * parseFloat(row.dataset.sq || "1")));
+          const scale = k < 0.6 ? 0.6 : k;
+          if (k < 0.6) row.style.flexWrap = "wrap";
+          if (scale < 1) for (const w of words) w.style.fontSize = parseFloat(getComputedStyle(w).fontSize) * scale + "px";
         }
       }
       const tl = gsap.timeline({ paused: true });
