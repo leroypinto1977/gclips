@@ -4,7 +4,7 @@
  */
 import type { Segment } from "./types.ts";
 
-export type Frame = "tall" | "letterbox" | "card" | "crop";
+export type Frame = "tall" | "letterbox" | "card" | "crop" | "blur";
 export type Box = { left: number; top: number; width: number; height: number; radius: number };
 
 /** Usable text width on a 1080 frame, clear of the right rail. */
@@ -43,13 +43,15 @@ export function place(frame: Frame, seg: Segment | undefined): { box: Box; video
  */
 export function captionTop(frame: Frame, seg: Segment | undefined): number {
   const { box } = place(frame, seg);
-  if (frame === "letterbox" || seg?.kind === "fit") return box.top + box.height + 48;
+  if (frame === "letterbox" || frame === "blur" || seg?.kind === "fit") return box.top + box.height + 48;
   const chin = box.top + (seg?.y ?? 0.55) * box.height;
   return Math.round(Math.min(box.top + box.height - 250, Math.max(chin + 60, box.top + box.height * 0.55)));
 }
 
 /** Where the story graphics sit: in the space above the picture, or high on it when the picture fills the frame. */
-export const GRAPHIC_Y: Record<Frame, number> = { tall: 150, card: 215, letterbox: 470, crop: 300 };
+export const GRAPHIC_Y: Record<Frame, number> = { tall: 150, card: 215, letterbox: 545, crop: 300, blur: 545 };
+/** Where a persistent title sits: in the band above the picture, clear of the top 14% that Instagram's own UI covers. */
+export const TITLE_Y: Record<Frame, number> = { tall: 205, card: 280, letterbox: 360, crop: 330, blur: 360 };
 
 /**
  * The speaker's head in the frame: centre and a radius that takes in the hair,
@@ -58,7 +60,7 @@ export const GRAPHIC_Y: Record<Frame, number> = { tall: 150, card: 215, letterbo
  * ponytail: head size is a fixed share of the picture (faces only store their chin); store the face height if graphics sit off.
  */
 export function head(frame: Frame, seg: Segment | undefined): { cx: number; cy: number; r: number } | undefined {
-  if (frame === "letterbox" || seg?.kind !== "crop") return undefined;
+  if (frame === "letterbox" || frame === "blur" || seg?.kind !== "crop") return undefined;
   const { box, video } = place(frame, seg);
   const r = Math.round(box.height * 0.2);
   return { cx: box.left + video.left + seg.x * video.width, cy: box.top + (seg.y ?? 0.55) * box.height - r * 1.05, r };

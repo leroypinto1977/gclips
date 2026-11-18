@@ -28,6 +28,14 @@ export const Reel = ({ video, cues, frame: framing, segments }: ReelProps) => {
   const originX = ((v.left + faceX * v.width) / box.width) * 100;
   return (
     <AbsoluteFill style={{ backgroundColor: "black" }}>
+      {framing === "blur" && video ? (
+        // The whole shot over a blurred, darkened copy of itself filling the frame.
+        <OffthreadVideo
+          src={staticFile(video)}
+          muted
+          style={{ position: "absolute", top: 0, height: 1920, width: (1920 * 16) / 9, left: (1080 - (1920 * 16) / 9) / 2, filter: "blur(36px) brightness(0.78) saturate(1.35)", transform: "scale(1.08)" }}
+        />
+      ) : null}
       <div style={{ position: "absolute", left: box.left, top: box.top, width: box.width, height: box.height, overflow: "hidden", borderRadius: box.radius }}>
         <div style={{ position: "absolute", inset: 0, transform: `scale(${scale})`, transformOrigin: `${originX}% ${z.originY * 100}%` }}>
           {video ? (

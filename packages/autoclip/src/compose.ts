@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { z } from "zod";
 import type { Candidate, Source, Word } from "./types.ts";
 import type { Plan } from "./cut.ts";
 import { type Chunk, speechChunks, tamilChunks } from "./captions.ts";
@@ -8,30 +7,11 @@ import { silences } from "./reframe.ts";
 import { buildLines, shotsOf, sourceRanges, zoomCues, type Spoken } from "./motion.ts";
 import { fetchTrack, loadBank, musicStart, type Track } from "./bgm.ts";
 import { cached, exists, readJson } from "./shared.ts";
-import { ACCENTS, Graphic, timed, type Accent } from "./bank.ts";
-import { STYLES, WANTED, type Style } from "../remotion/styles.ts";
+import { timed } from "./bank.ts";
+import { Captions, ENERGIES, applyFormat } from "./formats.ts";
+import { WANTED, type Style } from "../remotion/styles.ts";
 
-export const FRAMES = ["tall", "letterbox", "card", "crop"] as const;
-export type Frame = (typeof FRAMES)[number];
-export const ENERGIES = ["low", "mid", "high"] as const;
-
-const chunkRef = z.number().int().min(0);
-/** What Claude writes per clip after reading captions.md. */
-export const Captions = z.object({
-  frame: z.enum(FRAMES).default("tall"),
-  style: z.enum(Object.keys(STYLES) as [Style, ...Style[]]),
-  bgm: z.number().int().min(2),
-  /** How intense a stretch of the track to use: low for reflective clips, high for hype. */
-  energy: z.enum(ENERGIES).default("mid"),
-  /** Empty for the clipping look, where the first spoken line is the hook. */
-  hook: z.string().max(80).default(""),
-  /** `at`: the Tamil word number each " / " phrase starts on, so the phrase appears when it is said. */
-  lines: z.array(z.object({ i: chunkRef, text: z.string(), at: z.array(z.number().int().min(0)).optional() })),
-  /** Motion graphics from the bank (MOTION_BANK.md), only where the story calls for one. */
-  graphics: z.array(Graphic).max(3).default([]),
-  /** The motion graphics' colour, varied across a video's reels. */
-  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).default("lime"),
-});
+export { Captions, ENERGIES, FRAMES, type Frame } from "./formats.ts";
 
 const STYLE_NOTES: Record<Style, string> = {
   minimal: "Clipping look. Small lowercase sans, the key word large in an italic serif. Calm, wise, quotable: the most common style in the team's clipping reels.",
@@ -84,30 +64,31 @@ export async function captionBrief(source: Source, candidates: Candidate[], word
   return parts.join("\n\n");
 }
 
-/** Everything the composition needs for one clip, timed in seconds from its start. */
-export async function reelProps(c: Candidate) {
+/** Everything the composition needs for one clip, timed in seconds from its start; dressed in format `format` when given. */
+export async function reelProps(c: Candidate, format?: number) {
   const plan = await readJson<Plan>(`${stem(c)}.json`);
   const chunks = await readJson<Chunk[]>(`${stem(c)}.chunks.json`);
   const path = `${stem(c)}.captions.json`;
   if (!(await exists(path))) throw new Error(`no ${path}; caption the clip from captions.md first`);
   const parsed = Captions.safeParse(await readJson(path));
   if (!parsed.success) throw new Error(`${path} is malformed: ${parsed.error.message}`);
+  const data = format ? applyFormat(parsed.data, format) : parsed.data;
   const chunk = (i: number) => {
     const k = chunks[i];
     if (!k) throw new Error(`${path}: no chunk ${i}`);
     return k;
   };
-  const spoken: Spoken[] = parsed.data.lines.map((l) => {
+  const spoken: Spoken[] = data.lines.map((l) => {
     const k = chunk(l.i);
     // Phrase start times from the words Claude pointed at; words Whisper did not time fall back to proportional.
     const starts = l.at?.map((n) => k.words?.[n]?.start).filter((t): t is number => t !== undefined);
     return { start: k.start, end: k.end, text: l.text, starts: starts?.length === l.at?.length ? starts : undefined };
   });
   const lines = buildLines(spoken);
-  const { frame, style, hook, bgm, energy, accent } = parsed.data;
-  const graphics = parsed.data.graphics.map((g) => timed(g, chunk));
+  const { frame, style, hook, bgm, energy, accent, title, titleStyle, grade, punchAccent, progress } = data;
+  const graphics = data.graphics.map((g) => timed(g, chunk));
   const props = {
-    video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent,
+    video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent, title, titleStyle, grade, punchAccent, progress,
     segments: plan.segments, cues: zoomCues(lines, shotsOf(plan.segments)),
   };
   return { props, bgm, energy };
@@ -138,23 +119,33 @@ export async function renderReel(c: Candidate, serveUrl: string, inputProps: Pro
 export const finalName = (c: Candidate) => `${c.origin ?? "planned"}-${basename(c.cutFile!, ".mp4")}`;
 
 /** The clip's BGM track file and where in it the music starts. */
-export async function clipMusic(c: Candidate, bgm: number, energy: (typeof ENERGIES)[number], duration: number, log: (line: string) => void) {
-  const track = (await loadBank()).find((t: Track) => t.n === bgm);
-  if (!track) throw new Error(`${stem(c)}.captions.json: bgm row ${bgm} is not in the BGM sheet`);
-  const file = await fetchTrack(track);
-  return { track, file, start: await musicStart(file, duration, energy, log, track.name) };
+export async function clipMusic(c: Candidate, bgm: number | number[], energy: (typeof ENERGIES)[number], duration: number, log: (line: string) => void) {
+  // Tracks to try in order: a sheet row can go private or vanish, and one dead link should not stop a run.
+  const rows = [...new Set(Array.isArray(bgm) ? bgm : [bgm])];
+  const bank = await loadBank();
+  for (const [k, n] of rows.entries()) {
+    const track = bank.find((t: Track) => t.n === n);
+    if (!track) throw new Error(`${stem(c)}.captions.json: bgm row ${n} is not in the BGM sheet`);
+    try {
+      const file = await fetchTrack(track);
+      return { track, file, start: await musicStart(file, duration, energy, log, track.name) };
+    } catch (err) {
+      if (k === rows.length - 1) throw err;
+      log(`bgm row ${n} ("${track.name}") could not be fetched (${err instanceof Error ? err.message.split("\n")[0].slice(0, 120) : err}); using row ${rows[k + 1]} instead`);
+    }
+  }
+  throw new Error("no bgm rows given");
 }
 
 /** Name the styles in use whose real fonts are not installed here, so stand-ins are never a surprise. */
-export async function warnStandIns(candidates: Candidate[], log: (line: string) => void) {
+export async function warnStandIns(styles: Style[], log: (line: string) => void) {
   const { homedir } = await import("node:os");
   const { readdir } = await import("node:fs/promises");
   const dirs = [join(homedir(), "Library", "Fonts"), "/Library/Fonts", "/System/Library/Fonts", "/System/Library/Fonts/Supplemental"];
   const files = (await Promise.all(dirs.map((dir) => readdir(dir).catch(() => [] as string[])))).flat().map((f) => f.toLowerCase().replace(/[^a-z0-9]/g, ""));
   const missing = new Set<string>();
-  for (const c of candidates) {
-    const style = (await readJson<{ style?: Style }>(`${stem(c)}.captions.json`).catch(() => ({}) as { style?: Style })).style;
-    for (const font of style ? WANTED[style] : []) {
+  for (const style of styles) {
+    for (const font of WANTED[style]) {
       const key = font.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!files.some((f) => f.includes(key))) missing.add(font);
     }

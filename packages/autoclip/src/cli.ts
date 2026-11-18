@@ -9,6 +9,7 @@ import { Picks, brief, rank } from "./score.ts";
 import { reelCuts } from "./cut.ts";
 import { captionBrief } from "./compose.ts";
 import { buildPreviews, exportPreviews } from "./hyperframes.ts";
+import { parseFormats } from "./formats.ts";
 import { readdir } from "node:fs/promises";
 import { exists, fmt, readJson, writeJson } from "./shared.ts";
 import type { Candidate, Sentence, Source, Word } from "./types.ts";
@@ -20,9 +21,10 @@ const USAGE = `usage:
       read <out>/<id>/picks.json, rank, render the top N as 1080×1920 Reels
   autoclip captions <video-id> [--out DIR]
       transcribe each reel in Tamil, write <out>/<id>/captions.md for Claude to caption
-  autoclip render <video-id> [--out DIR]
+  autoclip render <video-id> [--out DIR] [--formats LIST] [--reels LIST]
       preview + export in one go: finished reels → <out>/<id>/final/
-  autoclip preview <video-id> [--out DIR]
+      (with --formats, every reel in every format → <out>/<id>/final/F03-headline/<reel>.mp4)
+  autoclip preview <video-id> [--out DIR] [--formats LIST] [--reels LIST]
       each reel as an editable HyperFrames project → <out>/<id>/preview/<reel>/
   autoclip export <video-id> [--out DIR]
       render the HyperFrames projects as edited → <out>/<id>/final/
@@ -33,6 +35,8 @@ const USAGE = `usage:
   --planned how many of the top were Claude's own plan  (default: all); the rest are
             "extra", picks made because more were asked for, and finals say so
   --no-cut  rank and print only, write no mp4s
+  --formats numbered formats, e.g. 1,2,3,4,8 or 1-30 or all (see FORMATS.md)
+  --reels   only these reels by rank, e.g. 1 or 1,3
 
 needs yt-dlp, ffmpeg, whisper-cli and python3 on PATH; no API keys.`;
 
@@ -44,9 +48,19 @@ const { positionals, values } = parseArgs({
     top: { type: "string", default: "5" },
     planned: { type: "string" },
     "no-cut": { type: "boolean", default: false },
+    formats: { type: "string" },
+    reels: { type: "string" },
   },
 });
 const [cmd, arg] = positionals;
+const formatList = () => (values.formats ? parseFormats(values.formats) : []);
+/** The video's reels, or only the ranks --reels names. */
+async function chosen(dir: string): Promise<Candidate[]> {
+  const all = await readJson<Candidate[]>(join(dir, "candidates.json"));
+  if (!values.reels) return all;
+  const ranks = new Set(values.reels.split(",").map((r) => Number(r.trim())));
+  return all.filter((c) => ranks.has(c.rank));
+}
 const log = (line: string) => console.error(`· ${line}`);
 
 try {
@@ -98,13 +112,19 @@ try {
   } else if ((cmd === "preview" || cmd === "export") && arg) {
     const dir = join(values.out, arg);
     if (cmd === "preview") {
-      const candidates = await readJson<Candidate[]>(join(dir, "candidates.json"));
-      for (const d of await buildPreviews(candidates, join(dir, "reels"), join(dir, "preview"), log)) console.log(d);
+      for (const d of await buildPreviews(await chosen(dir), join(dir, "reels"), join(dir, "preview"), log, formatList())) console.log(d);
     } else {
       const root = join(dir, "preview");
       if (!(await exists(root))) throw new Error(`no ${root}; run preview first`);
-      const projects = (await readdir(root, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => join(root, e.name)).sort();
-      for (const f of await exportPreviews(projects, join(dir, "final"), log)) console.log(f);
+      // Projects sit in preview/<reel>/, or preview/F03-headline/<reel>/ for formats.
+      const projects: string[] = [];
+      for (const e of await readdir(root, { withFileTypes: true })) {
+        if (!e.isDirectory()) continue;
+        const p = join(root, e.name);
+        if (await exists(join(p, "index.html"))) projects.push(p);
+        else for (const r of await readdir(p, { withFileTypes: true })) if (r.isDirectory() && (await exists(join(p, r.name, "index.html")))) projects.push(join(p, r.name));
+      }
+      for (const f of await exportPreviews(projects.sort(), join(dir, "final"), log)) console.log(f);
     }
   } else if ((cmd === "captions" || cmd === "render") && arg) {
     const dir = join(values.out, arg);
@@ -116,7 +136,7 @@ try {
       console.log(`captions brief: ${join(dir, "captions.md")}`);
     } else {
       // The same two steps as preview + export, run straight through.
-      const projects = await buildPreviews(candidates, join(dir, "reels"), join(dir, "preview"), log);
+      const projects = await buildPreviews(await chosen(dir), join(dir, "reels"), join(dir, "preview"), log, formatList());
       for (const f of await exportPreviews(projects, join(dir, "final"), log)) console.log(f);
     }
   } else {

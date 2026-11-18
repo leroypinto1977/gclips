@@ -17,12 +17,13 @@ import { getInfo as playfair } from "@remotion/google-fonts/PlayfairDisplay";
 import { getInfo as unbounded } from "@remotion/google-fonts/Unbounded";
 import type { Candidate } from "./types.ts";
 import { bundleReel, clipMusic, finalName, reelProps, renderReel, stem, warnStandIns } from "./compose.ts";
-import { SHADOW, WIDTH, captionTop } from "./look.ts";
+import { SHADOW, TITLE_Y, WIDTH, captionTop, place } from "./look.ts";
+import { formatDir, type Grade } from "./formats.ts";
 import { segmentAt, type Line } from "./motion.ts";
 import { mixUnder } from "./bgm.ts";
 import { ACCENTS, bankCss, esc, n, renderGraphic, sfxTags, varietyWarnings, type Ctx, type Sfx, type Sound } from "./bank.ts";
 import { exists, run } from "./shared.ts";
-import { STYLES, type Tier } from "../remotion/styles.ts";
+import { STYLES, type Style, type Tier } from "../remotion/styles.ts";
 
 /** Pinned, so a preview built today renders the same tomorrow. */
 export const HYPERFRAMES = "hyperframes@0.9.56";
@@ -66,14 +67,25 @@ const tierCss = (t: Tier) =>
 const fillCss = (cls: string, t: Tier) =>
   t.gradient ? `.${cls} .w { background-image: ${t.gradient}; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }` : "";
 
+/** The whole-picture colour treatments a format can set. */
+const GRADE_CSS: Record<Exclude<Grade, "none">, string> = {
+  mono: "grayscale(1) contrast(1.12)",
+  warm: "sepia(0.3) saturate(1.25) brightness(1.03)",
+  cool: "saturate(0.8) hue-rotate(-8deg) contrast(1.06) brightness(0.96)",
+  moody: "contrast(1.25) brightness(0.82) saturate(0.8)",
+};
+type Props = Awaited<ReturnType<typeof reelProps>>["props"];
+
 /** When a phrase stops showing: when the next starts, or held up to 0.7 s across a pause so captions do not blink. */
 const until = (lines: Line[], i: number) => Math.max(lines[i].end, Math.min(lines[i + 1]?.start ?? Infinity, lines[i].end + 0.7));
 
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
-async function writeProject(c: Candidate, dir: string, picture: string, music: { file: string; start: number }) {
-  const { props } = await reelProps(c);
-  const { duration, lines, graphics, hook, frame, segments } = props;
-  const s: { lead: Tier; punch: Tier; hook: Tier; align: "center" | "left" } = STYLES[props.style];
+async function writeProject(props: Props, dir: string, picture: string, music: { file: string; start: number }) {
+  const { duration, lines, graphics, hook, frame, segments, title } = props;
+  const accent = ACCENTS[props.accent];
+  const style: { lead: Tier; punch: Tier; hook: Tier; align: "center" | "left" } = STYLES[props.style];
+  // A format can set the keywords in its accent colour instead of the style's own.
+  const s = props.punchAccent ? { ...style, punch: { ...style.punch, color: accent, gradient: undefined } } : style;
   await mkdir(join(dir, "assets", "fonts"), { recursive: true });
   await copyFile(picture, join(dir, "assets", "picture.mp4"));
   const musicFile = `music${extname(music.file)}`;
@@ -108,7 +120,7 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   });
 
   // Motion graphics from the bank, each placed around the speaker in the shot it starts in.
-  const ctx: Ctx = { dir, picture, frame, segments, duration, accent: ACCENTS[props.accent], tweens, overlays, sounds };
+  const ctx: Ctx = { dir, picture, frame, segments, duration, accent, tweens, overlays, sounds };
   const gfx: string[] = [];
   for (const [i, g] of graphics.entries()) gfx.push(await renderGraphic(ctx, g, i));
 
@@ -129,6 +141,11 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       `tl.to("#hook .card", { opacity: 0, y: -40, duration: 0.4, ease: "power2.in" }, 2.1);`,
     );
   }
+  // A format's title stays above the picture for the whole reel (after the hook card, if there is one).
+  const titleAt = hook ? 2.5 : 0;
+  if (title) tweens.push(`tl.fromTo("#title .t", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${n(titleAt + 0.1)});`);
+  if (props.progress) tweens.push(`tl.fromTo("#progress .fillbar", { scaleX: 0 }, { scaleX: 1, duration: ${n(duration)}, ease: "none" }, 0);`);
+  const progressY = frame === "crop" ? 270 : place(frame, segments[0]).box.top;
 
   const html = `<!doctype html>
 <html lang="en" data-resolution="portrait">
@@ -149,6 +166,14 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
       .punch { ${tierCss(s.punch)} }
       ${fillCss("lead", s.lead)} ${fillCss("punch", s.punch)}
       ${bankCss(ctx.accent)}
+      .grade { position: absolute; inset: 0; pointer-events: none; }
+      #title { position: absolute; left: 0; width: 1080px; top: ${TITLE_Y[frame]}px; transform: translateY(-50%); display: flex; justify-content: center; }
+      #title .t { ${tierCss({ ...s.hook, size: Math.min(64, Math.round(s.hook.size * 0.8)), gradient: undefined })} max-width: 900px; text-align: center; line-height: 1.12; }
+      #title .plain { color: #fff; text-shadow: ${SHADOW}; }
+      #title .box { color: #141414; text-shadow: none; background: #fff; padding: 16px 30px; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+      #title .pill { color: #111; text-shadow: none; background: ${accent}; padding: 12px 34px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+      #progress { position: absolute; left: 0; width: 1080px; height: 6px; background: rgba(255,255,255,0.15); }
+      #progress .fillbar { height: 100%; background: ${accent}; transform-origin: left center; box-shadow: 0 0 10px ${accent}; }
       #warm { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
       #warm .card { ${tierCss({ ...s.hook, gradient: undefined })} }
       #hook { position: absolute; left: 0; top: 192px; width: 1080px; display: flex; justify-content: center; }
@@ -158,10 +183,13 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="1080" data-height="1920">
       <video id="picture" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="0" src="assets/picture.mp4" playsinline data-has-audio="true"></video>
+      ${props.grade !== "none" ? `<div id="grade" class="clip grade" data-start="0" data-duration="${n(duration)}" data-track-index="5" style="backdrop-filter: ${GRADE_CSS[props.grade]}; -webkit-backdrop-filter: ${GRADE_CSS[props.grade]}"></div>` : ""}
       ${overlays.join("\n      ")}
+      ${props.progress ? `<div id="progress" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="10" style="top: ${progressY}px"><div class="fillbar"></div></div>` : ""}
       ${await sfxTags(sounds, dir, duration)}
       <audio id="music" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="1" data-media-start="${n(music.start)}" data-volume="0.3" data-fade-in="0.6" data-fade-out="1.5" src="assets/${musicFile}"></audio>
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
+      ${title ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}">${esc(title)}</div></div>` : ""}
       ${gfx.join("\n      ")}
       ${captions.join("\n      ")}
       <div id="warm" aria-hidden="true"><span class="lead">Aa</span><span class="punch">Aa</span><span class="card">Aa</span></div>
@@ -205,23 +233,31 @@ async function writeProject(c: Candidate, dir: string, picture: string, music: {
   await writeFile(join(dir, "hyperframes.json"), JSON.stringify({ $schema: "https://hyperframes.heygen.com/schema/hyperframes.json", paths: { blocks: "compositions", components: "compositions/components", assets: "assets" }, media: { autoProxy: true } }, null, 2));
 }
 
-/** A HyperFrames project per reel in `previewDir`; returns their folders. */
-export async function buildPreviews(candidates: Candidate[], reelsDir: string, previewDir: string, log: (line: string) => void): Promise<string[]> {
-  await warnStandIns(candidates, log);
+/**
+ * A HyperFrames project per reel in `previewDir`, or, with `formats`, one per
+ * reel per format in `previewDir/F03-headline/<reel>/`. Returns their folders.
+ */
+export async function buildPreviews(candidates: Candidate[], reelsDir: string, previewDir: string, log: (line: string) => void, formats: number[] = []): Promise<string[]> {
   const serveUrl = await bundleReel(reelsDir, log);
   const dirs: string[] = [];
   const used: Parameters<typeof varietyWarnings>[0] = [];
-  for (const c of candidates) {
-    const dir = join(previewDir, finalName(c));
-    const { props, bgm, energy } = await reelProps(c);
-    used.push({ name: `#${c.rank}`, kinds: props.graphics.map((g) => g.kind), accent: props.accent });
-    const picture = `${stem(c)}.picture.mp4`;
+  const styles = new Set<Style>();
+  const jobs = formats.length ? formats.flatMap((f) => candidates.map((c) => ({ c, f }))) : candidates.map((c) => ({ c, f: undefined }));
+  for (const { c, f } of jobs) {
+    const dir = f ? join(previewDir, formatDir(f), finalName(c)) : join(previewDir, finalName(c));
+    const { props, bgm, energy } = await reelProps(c, f);
+    styles.add(props.style);
+    if (!f) used.push({ name: `#${c.rank}`, kinds: props.graphics.map((g) => g.kind), accent: props.accent });
+    // One picture render per layout, shared by every format that uses it.
+    const picture = f ? `${stem(c)}.picture-${props.frame}.mp4` : `${stem(c)}.picture.mp4`;
     await renderReel(c, serveUrl, props, picture, log);
-    const music = await clipMusic(c, bgm, energy, props.duration, log);
-    await writeProject(c, dir, picture, music);
-    log(`preview #${c.rank}: ${dir}`);
+    // A format's track first, then the clip's own if that one cannot be fetched.
+    const music = await clipMusic(c, f ? [bgm, (await reelProps(c)).bgm] : bgm, energy, props.duration, log);
+    await writeProject(props, dir, picture, music);
+    log(`preview #${c.rank}${f ? ` in ${formatDir(f)}` : ""}: ${dir}`);
     dirs.push(dir);
   }
+  await warnStandIns([...styles], log);
   for (const w of varietyWarnings(used)) log(`variety: ${w}`);
   return dirs;
 }
@@ -243,7 +279,10 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
     const attr = (name: string) => tag?.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
     const duration = Number(html.match(/id="root"[^>]*data-duration="([\d.]+)"/)?.[1]);
     const voice = join(dir, "voice.mp4");
-    const out = join(finalDir, `${basename(dir)}.mp4`);
+    // A format's reels keep their format folder: final/F03-headline/<reel>.mp4.
+    const folder = basename(dirname(dir));
+    const out = /^F\d\d-/.test(folder) ? join(finalDir, folder, `${basename(dir)}.mp4`) : join(finalDir, `${basename(dir)}.mp4`);
+    await mkdir(dirname(out), { recursive: true });
     log(`exporting ${basename(dir)}`);
     if (tag) await writeFile(index, html.replace(tag, tag.replace("<audio", '<audio data-hidden="true"')));
     try {

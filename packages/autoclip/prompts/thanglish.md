@@ -94,6 +94,13 @@ Rules:
   shot holds for 1.5 s (they end at the next camera change). Never invent
   numbers or names. Across one video's reels, keep each template to two reels
   at most, give no two reels the same set, and vary `accent`.
+- `titles`: the clip's title in each angle, for the page formats that show one
+  (six words or so, true to what is said, in English unless only Thanglish
+  works): `question` (what it answers), `claim` (its point), `number` (built
+  on a number the speaker says; leave it out if there is none), `quote` (a
+  short line the speaker says, in quotes), `topic` (a label).
+- `bgmAlts`: two more tracks from the BGM bank that fit as well as `bgm`, so
+  pages posting the clip do not share one sound; never another clip's `bgm`.
 - `accent`: the graphics' colour for this reel: `lime`, `amber`, `cyan`,
   `coral`, `violet` or `white`; neighbouring reels of a video differ.
 - `style`: one of the styles listed below, chosen for the clip's mood.
@@ -113,7 +120,8 @@ Rules:
 Format, one file per clip at the path given:
 
 ```json
-{ "frame": "tall", "style": "minimal", "bgm": 42, "energy": "low", "accent": "cyan",
+{ "frame": "tall", "style": "minimal", "bgm": 42, "bgmAlts": [41, 53], "energy": "low", "accent": "cyan",
+  "titles": { "question": "Is money really wealth?", "claim": "Wealth is control, not money", "quote": "\u201cselavu pannalaam\u201d", "topic": "What wealth means" },
   "lines": [ { "i": 0, "text": "wealth creation / is not about / making *money*", "at": [0, 2, 5] },
              { "i": 1, "text": "unga kitta / kaasu irundha / *selavu* pannalaam", "at": [0, 2, 4] } ],
   "graphics": [ { "kind": "icon", "i": 1, "icon": "coin", "label": "spend vs control" } ] }

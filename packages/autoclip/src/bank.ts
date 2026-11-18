@@ -254,7 +254,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
       );
       fadeOut(`#${id} g, #${id} .rec`, len);
       S("shutter", start, 0.3);
-      return layer(id, start, len, track, "stage", "", svg(`<g>${corners}</g>`) + `<div class="rec" style="position: absolute; left: ${n(x0)}px; top: ${n(y0 - 46)}px"><i></i>${esc(g.label || "REC")}</div>`);
+      return layer(id, start, len, track, "stage", "", svg(`<g>${corners}</g>`) + `<div class="rec" style="position: absolute; left: ${n(x0 + 22)}px; top: ${n(y0 + 18)}px"><i></i>${esc(g.label || "REC")}</div>`);
     }
     case "outline": {
       // A glowing line traces the speaker's silhouette, up one side, over the head and down the other: the spotlight is on them.

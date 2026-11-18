@@ -1,7 +1,7 @@
 ---
 name: gclips
-description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in Thanglish in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later. Use when the user types /gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments, asks to preview or export reels, or asks to rescore or tune the picks.
-argument-hint: <link or file> [n] | preview <link or file> [n] | export [video-id] | ask [link or file]
+description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in Thanglish in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later, and can render every reel in numbered page formats (1–30). Use when the user types /gclips, mentions gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments (in any wording, e.g. "get me 15 viral reels from this"), asks for reels in formats ("formats 1, 2, 3 and 8"), asks to preview or export reels, or asks to rescore or tune the picks.
+argument-hint: <link or file> [n] [formats 1,2,3] | preview <link or file> [n] | export [video-id] | ask [link or file]
 ---
 
 # gclips
@@ -16,20 +16,27 @@ history in `docs/AUTOCLIP-PLAN.md`.
 
 Input: `$ARGUMENTS`
 
-Read the first word of the input and do one of these. A "source" is a YouTube
-link or the path of a video file on this computer (landscape 16:9; `prep`
-refuses anything else and says why). `n` is how many reels, five by default.
+Read the input and do one of these. When it is a sentence ("using gclips, get
+me 15 viral reels from <link>, formats 1, 2 and 8"), pull out the source, `n`,
+any formats and whether they want a preview, then follow the matching row. A
+"source" is a YouTube link or the path of a video file on this computer
+(landscape 16:9; `prep` refuses anything else and says why). `n` is how many
+reels, five by default.
 
 | Input | Do |
 |---|---|
 | `<source> [n]` | **End to end.** Run the whole workflow below without stopping for approval and hand over finished reels. |
+| `<source> [n] formats <list>` | **In page formats.** End to end, but at step 6 run `render <id> --formats <list>` instead of the plain render (`1,2,3,4,8`, `1-10` or `all`), so every reel comes out in every listed format. Read [FORMATS.md](FORMATS.md). Hand over one folder per format. |
+| `formats <list> [video-id]` | **Formats for a video already captioned** (the most recent one if no id): just the formats render. |
 | `preview <source> [n]` | **Preview first.** The workflow through captions, then `preview` instead of `render`; open the previews and stop. |
 | `export [video-id]` | **Export a preview** as the user left it. No id: the most recently previewed video (`ls -td ~/gclips/*/preview`). |
 | `ask [source]` | **Ask first.** The questions below, then end to end or preview as they choose. |
 | nothing, or anything else | Ask for a source, then the questions. |
 
 With more than five reels, your own top five are named `planned-` and the rest
-`extra-` (`cut <id> --top N --planned 5`). In every mode, stop early only for a
+`extra-` (`cut <id> --top N --planned 5`). The brief allows up to eight picks per
+20 minutes of video, so a short video can hold fewer good clips than asked:
+then say how many it holds and hand over those. Never pad with weak picks. In every mode, stop early only for a
 real blocker: a missing tool, a refused download, a Whisper loop a re-run does
 not fix. Say so before a first run's large downloads, then carry on. Run long
 stages in the background and keep the user posted at each stage.
@@ -69,6 +76,7 @@ run QUALITY_CONTROL on the finals and hand over.
 | [EDITING_FRAMEWORK.md](EDITING_FRAMEWORK.md) | The clipping look, frames, styles, pacing |
 | [MOTION_BANK.md](MOTION_BANK.md) | Motion graphics: the analysis, the 16 templates, how to vary them across reels |
 | [BGM_BANK.md](BGM_BANK.md) | The team's music bank (snapshot of every row) and how to choose from it |
+| [FORMATS.md](FORMATS.md) | The 30 numbered page formats, how to ask for them, why titles and tracks vary |
 | [QUALITY_CONTROL.md](QUALITY_CONTROL.md) | The checklist before anything is handed over |
 
 Read the first four before scoring a video, EDITING and BGM_BANK before
@@ -142,7 +150,9 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    `captions.json`: `frame` (tall by default), `style` (`minimal` or
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
    clip), `graphics` and `accent` from MOTION_BANK (matched to the story's beats,
-   varied across the video's reels; heed any "variety:" warning at render), and the Thanglish lines with `*punch*` on the attention triggers,
+   varied across the video's reels; heed any "variety:" warning at render),
+   `titles` in each angle and two `bgmAlts` (per FORMATS.md; always, so any reel can be
+   rendered in page formats later without captioning again), and the Thanglish lines with `*punch*` on the attention triggers,
    ` / ` every one to three words, and `at` pointing each phrase at the Tamil
    word it starts on so it appears when it is said. Follow the speaker's words
    in order; never summarise. No hook card unless the first line needs one.
