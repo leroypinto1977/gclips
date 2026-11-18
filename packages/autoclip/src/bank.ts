@@ -202,8 +202,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .tk", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.015 }, ${n(start + 0.1)});`,
       );
       fadeOut(`#${id} g`, len);
-      S("swish", start, 0.22);
-      S("chime", start + 0.12, 0.16);
+      S("swish", start, 0.12);
       return layer(id, start, len, track, "stage", await behind(c, id, start, len), svg(`<g><circle class="line arc" cx="${n(h.cx)}" cy="${n(h.cy)}" r="${r}" pathLength="1" stroke-dasharray="0.72 1" transform="rotate(-140 ${n(h.cx)} ${n(h.cy)})"/>${ticks}</g>`, "glow"));
     }
     case "halo": {
@@ -218,7 +217,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .ripple", { opacity: 0.9, scale: 0.75 }, { opacity: 0, scale: 1.5, duration: 1.3, ease: "power2.out" }, ${n(start + 0.15)});`,
       );
       fadeOut(`#${id} .disc`, len);
-      S("shimmer", start, 0.16);
+      S("shimmer", start, 0.08);
       return layer(id, start, len, track, "stage", await behind(c, id, start, len), `<div class="disc" style="${box}"></div><div class="ripple" style="${box}"></div>`);
     }
     case "burst": {
@@ -234,8 +233,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: "power3.out", stagger: 0.006 }, ${n(start)});`,
         `tl.to("#${id} path", { strokeDashoffset: -1, duration: 0.5, ease: "power2.in", stagger: 0.006 }, ${n(start + Math.min(0.7, len - 0.6))});`,
       );
-      S("thump", start, 0.4);
-      S("whoosh", start, 0.14);
+      S("thump", start, 0.18);
       return layer(id, start, len, track, "stage", await behind(c, id, start, len), svg(lines, "glow"));
     }
     case "focus": {
@@ -253,7 +251,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.to("#${id} .rec i", { opacity: 0.2, duration: 0.4, repeat: ${Math.max(1, Math.floor(len / 0.8))}, yoyo: true, ease: "none" }, ${n(start + 0.4)});`,
       );
       fadeOut(`#${id} g, #${id} .rec`, len);
-      S("shutter", start, 0.3);
+      S("shutter", start, 0.14);
       return layer(id, start, len, track, "stage", "", svg(`<g>${corners}</g>`) + `<div class="rec" style="position: absolute; left: ${n(x0 + 22)}px; top: ${n(y0 + 18)}px"><i></i>${esc(g.label || "REC")}</div>`);
     }
     case "outline": {
@@ -269,8 +267,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} path", { opacity: 1 }, { opacity: 0.6, duration: 0.5, repeat: 1, yoyo: true, ease: "sine.inOut" }, ${n(start + 0.9)});`,
       );
       fadeOut(`#${id} path`, len);
-      S("swish", start, 0.2);
-      S("shimmer", start + 0.6, 0.12);
+      S("swish", start, 0.1);
       return layer(id, start, len, track, "stage", "", svg(`<path class="line" d="${d}" pathLength="1" stroke-dasharray="1"/>`, "glow"));
     }
     case "punch": {
@@ -280,12 +277,12 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
       const origin = h ? `${n((h.cx / 1080) * 100)}% ${n((h.cy / 1920) * 100)}%` : "50% 40%";
       c.overlays.push(layer(`${id}-mono`, start, len, 8 + i, "mono", "opacity: 0", ""));
       T(
-        `tl.to("#picture", { scale: 1.28, transformOrigin: "${origin}", duration: 0.16, ease: "power3.out" }, ${n(start)});`,
-        `tl.to("#picture", { scale: 1, duration: 0.3, ease: "power2.inOut" }, ${n(start + len - 0.3)});`,
+        `tl.to("#picture", { scale: 1.1, transformOrigin: "${origin}", duration: 0.5, ease: "power2.inOut" }, ${n(start)});`,
+        `tl.to("#picture", { scale: 1, duration: 0.5, ease: "power2.inOut" }, ${n(start + len - 0.5)});`,
         `tl.fromTo("#${id}-mono", { opacity: 0 }, { opacity: 1, duration: 0.08 }, ${n(start)});`,
         `tl.to("#${id}-mono", { opacity: 0, duration: 0.3 }, ${n(start + len - 0.3)});`,
       );
-      S("thump", start, 0.45);
+      S("thump", start, 0.2);
       return "";
     }
     case "dial": {
@@ -306,7 +303,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .hand", { rotation: 0, svgOrigin: "0 0" }, { rotation: ${Math.round((len - 0.4) / 0.5) * 30}, duration: ${n(len - 0.4)}, ease: "steps(${Math.max(1, Math.round((len - 0.4) / 0.5))})" }, ${n(start + 0.2)});`,
       );
       fadeOut(`#${id} .g`, len);
-      for (let t = start + 0.3; t < start + len - 0.3; t += 0.5) S("tick", t, 0.14);
+      for (let t = start + 0.4; t < start + len - 0.3; t += 1) S("tick", t, 0.07);
       return layer(id, start, len, track, "graphic centred", `left: ${n(x)}px; top: ${n(y)}px`, `<div class="g">${watch}</div>`);
     }
     case "pulse": {
@@ -321,8 +318,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: ${draw}, ease: "none" }, ${n(start)});`,
       );
       fadeOut(`#${id} path`, len);
-      S("heartbeat", start + (draw * x1) / 1080 - 0.05, 0.35);
-      S("heartbeat", start + (draw * x2) / 1080 - 0.05, 0.3);
+      S("heartbeat", start + (draw * x1) / 1080 - 0.05, 0.18);
       return layer(id, start, len, track, "stage", await behind(c, id, start, len), svg(`<path class="line" d="M0 ${n(y)} ${spike(x1)} ${spike(x2)} L1080 ${n(y)}" pathLength="1" stroke-dasharray="1"/>`, "glow"));
     }
     case "sticker": {
@@ -335,7 +331,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.to("#${id} .g", { y: -10, duration: ${n(Math.max(0.2, len - 0.9))}, ease: "sine.inOut" }, ${n(start + 0.5)});`,
       );
       fadeOut(`#${id} .g`, len);
-      S("pop", start + 0.02, 0.3);
+      S("pop", start + 0.02, 0.14);
       const icon = `<svg width="104" height="104" viewBox="0 0 24 24" fill="none" stroke="${c.accent}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${(ICONS[g.icon] ?? ICONS.heart).map((d) => `<path d="${d}" pathLength="1" stroke-dasharray="1"/>`).join("")}</svg>`;
       return layer(id, start, len, track, "graphic centred", `left: ${n(x)}px; top: ${n(y)}px`, `<div class="g"><div class="chip">${icon}</div></div>`);
     }
@@ -357,7 +353,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .hand", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, ${n(start)});`,
       );
       fadeOut(`#${id} svg, #${id} .hand`, len);
-      S("scribble", start + 0.1, 0.22);
+      S("scribble", start + 0.1, 0.1);
       const paths = `<path class="line shaft" d="M${n(sx)} ${n(sy + 30)} Q${n(mx)} ${n(my)} ${n(ex)} ${n(ey)}" pathLength="1" stroke-dasharray="1"/><path class="line wing" d="${wing(0.5)}" pathLength="1" stroke-dasharray="1"/><path class="line wing" d="${wing(-0.5)}" pathLength="1" stroke-dasharray="1"/>`;
       return layer(id, start, len, track, "stage", "", svg(paths, "glow") + `<div class="hand" style="position: absolute; left: ${n(sx)}px; top: ${n(sy - 40)}px; transform: translate(-50%, -50%)">${esc(g.label)}</div>`);
     }
@@ -370,7 +366,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .tick", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(2.5)" }, ${n(start + 0.5)});`,
       );
       fadeOut(`#${id} .g`, len);
-      S("pop", start + 0.05, 0.3);
+      S("pop", start + 0.05, 0.14);
       const top = h ? Math.max(70, h.cy - h.r - 60) : GRAPHIC_Y[c.frame];
       return layer(id, start, len, track, "graphic centred", `left: ${n(h?.cx ?? 540)}px; top: ${n(top)}px`, `<div class="g pill badge" style="margin: 0"><svg viewBox="0 0 28 20" width="54" height="38"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11 6l7 4-7 4z" fill="#fff"/></svg><span class="name">${esc(g.label)}</span><svg class="tick" viewBox="0 0 24 24" width="36" height="36"><circle cx="12" cy="12" r="11" fill="#3EA6FF"/><path d="M7 12.5l3.2 3L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`);
     }
@@ -384,8 +380,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `count("#${id} .num", ${g.to}, ${JSON.stringify(g.prefix)}, ${JSON.stringify(g.suffix)}, ${n(start + 0.1)}, 1.2);`,
       );
       fadeOut(`#${id} .g`, len);
-      S("rise", start, 0.16);
-      S("pop", start + 1.3, 0.22);
+      S("rise", start, 0.1);
       return layer(id, start, len, track, "graphic centred", `left: ${n(x)}px; top: ${n(y)}px`, `<div class="g" style="text-align: center"><div class="num">${esc(g.prefix + g.to.toLocaleString("en-US") + g.suffix)}</div>${g.label ? `<div class="kicker" style="margin-top: 8px">${esc(g.label)}</div>` : ""}</div>`);
     }
     case "list": {
@@ -397,7 +392,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
       g.ats.forEach((t, k) => {
         T(`tl.fromTo("#${id} .item-${k}", { opacity: 0, x: ${right ? 40 : -40} }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, ${n(t)});`);
         if (k) T(`tl.to("#${id} .item-${k - 1}", { opacity: 0.55, duration: 0.3 }, ${n(t)});`);
-        S("pop", t, 0.22);
+        S("pop", t, 0.1);
       });
       fadeOut(`#${id} .g`, len);
       const items = g.items.map((it, k) => `<div class="pill item-${k}" style="opacity: 0"><span class="dot">${k + 1}</span><span class="tag" style="font-size: 42px">${esc(it.label)}</span></div>`).join("");
@@ -415,8 +410,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id} .u", { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: "power2.out" }, ${n(g.at + 0.2)});`,
       );
       fadeOut(`#${id} .g`, len);
-      S("swish", start, 0.18);
-      S("swish", g.at, 0.18);
+      S("swish", g.at, 0.1);
       const word = (cls: string, text: string, accent: boolean) =>
         `<div class="${cls}" style="text-align: center; width: 440px"><div class="tag${accent ? " accent" : ""}" style="font-size: 60px; font-weight: 900; text-transform: uppercase">${esc(text)}</div>${accent ? `<div class="u" style="height: 6px; margin: 8px auto 0; width: 60%; border-radius: 3px; background: ${c.accent}; transform-origin: left center"></div>` : ""}</div>`;
       return layer(id, start, len, track, "graphic centred", `left: ${n(cx)}px; top: ${n(y)}px`, `<div class="g" style="display: flex; align-items: center; gap: 6px">${word("l", g.left, false)}<div class="vs kicker" style="font-size: 30px">vs</div>${word("r", g.right, true)}</div>`);
@@ -432,7 +426,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.fromTo("#${id}-past", { backgroundPosition: "0px 0px, 0 0" }, { backgroundPosition: "240px 160px, 0 0", duration: ${n(len)}, ease: "steps(${Math.max(4, Math.round(len * 12))})" }, ${n(start)});`,
         `tl.to("#${id}-past", { opacity: 0, duration: 0.3 }, ${n(start + len - 0.3)});`,
       );
-      S("rewind", start, 0.22);
+      S("rewind", start, 0.12);
       if (!g.label) return "";
       const top = h ? Math.max(90, h.cy - h.r * 1.4) : GRAPHIC_Y[c.frame];
       T(`tl.fromTo("#${id} .g", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, ${n(start + 0.15)});`);
@@ -467,8 +461,7 @@ export async function renderGraphic(c: Ctx, g: Timed, i: number): Promise<string
         `tl.to("#${id}-now", { opacity: 0, duration: 0.35 }, ${n(end - 0.35)});`,
       );
       fadeOut(`#${id} .g`, end - start);
-      S("rewind", start, 0.2);
-      S("rise", g.at, 0.2);
+      S("rise", g.at, 0.1);
       return layer(id, start, end - start, track, "graphic standing", `left: ${n(cx)}px; top: ${n(base)}px`, `<div class="g bars">${col("before", start)}${col("after", g.at)}</div>`);
     }
   }

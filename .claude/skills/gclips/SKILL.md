@@ -142,7 +142,8 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    `--no-cut`. Makes a tight 16:9 edit per clip in `reels/`: edges on real
    pauses, dead air over 0.3 s removed, dropped sentences removed (only where
    a pause marks them; a stray filler is left rather than eat the next line),
-   faces measured per camera shot. Listen to each edit's opening and any drop
+   faces measured and recognised per camera shot, framed on the main speaker
+   (it prints his share of screen time per reel; aim for about 70%). Listen to each edit's opening and any drop
    point: transcribe it with `whisper-cli` and compare with `sentences.json`.
 
 5. **Caption** (background): `captions <id>` transcribes each edit in Tamil and
@@ -177,7 +178,8 @@ Ask which clips work and which moments they would have picked instead
 (`sentences.json` has every sentence with number and time). When a miss is a
 judgement the frameworks should have made, add one rule to the right
 framework file or `packages/autoclip/prompts/rubric.md`, re-run `prep` (cached; it only rewrites
-the brief), and score again from the fresh brief. When it is a constant (length
+the brief), and score again from the fresh brief. When the framing is wrong (wrong person as main, crops off), fix
+`src/reframe.ts` and run `reframe <id>`: it re-frames without changing the edit. When it is a constant (length
 limits, dead-air threshold, zoom strength), change it in `packages/autoclip/src/candidates.ts`,
 `src/reframe.ts` or `src/motion.ts` and say which. Three misses of one kind are
 a rule; one is noise.

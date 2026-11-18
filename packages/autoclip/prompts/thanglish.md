@@ -39,7 +39,7 @@ Rules:
   and a big punch. Mark the punch with asterisks: `Dubai safest place-nu /
   enakku *theriyum*`. Punch the words that carry the line (the number, the
   contrast, the feeling), usually the end of a phrase; one punch run per
-  phrase at most, and many phrases have none. Punch words also get a zoom.
+  phrase at most, and many phrases have none.
 - ` / ` breaks a chunk into phrases that show one after another. In the
   clipping styles (`minimal`, `kinetic`) keep phrases to one to three words,
   the way the team's clipping reels flash text; in the house styles, two to
@@ -48,7 +48,12 @@ Rules:
   on, one number per phrase, in order: `"text": "unga kitta / kaasu irundha",
   "at": [0, 2]`. This is what makes a phrase appear when it is said, so take
   care: point at the word where that phrase's sound begins. Leave `at` out
-  only when the chunk has no numbered words.
+  only when the chunk has no numbered words. Tamil Whisper often writes an
+  English word the speaker said ("story", "busy", "phone") as some other Tamil
+  word, or drops it; then count position, not meaning: point at the Tamil word
+  that sits where your phrase starts in the sentence. The render cross-checks
+  every phrase against an even-rate estimate and the audio's own speech onsets,
+  so an honest best guess lands; a wildly wrong pointer is what makes captions drift.
 - Punch the attention triggers: the reveal, the contrast, the number, the
   payoff word. The clip's last phrase usually carries the payoff; punch it.
 - `hook`: leave it out. In the clipping look the first spoken line is the hook

@@ -82,3 +82,43 @@ export async function tamilChunks(audioFile: string, clipIn: number, spans: [num
   }
   return out;
 }
+
+/**
+ * Where speech starts again after a dip, in seconds: the start of every voiced
+ * run in the file. Read from the audio itself (10 ms energy frames; a dip is
+ * 40 ms or more well under the loud parts), so caption phrases can be pinned to
+ * the moment the sound actually begins, whatever Whisper's word times say.
+ */
+export async function speechOnsets(file: string): Promise<number[]> {
+  const { execFile } = await import("node:child_process");
+  const pcm: Buffer = await new Promise((resolve, reject) =>
+    execFile("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], { encoding: "buffer", maxBuffer: 1 << 28 }, (err, out) => (err ? reject(err) : resolve(out))),
+  );
+  const x = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2));
+  return onsetsOf(x, 16000);
+}
+
+/** The voiced-run starts of `x` (see speechOnsets); pure, for testing. */
+export function onsetsOf(x: Int16Array | number[], rate: number): number[] {
+  const hop = Math.round(rate / 100);
+  const db: number[] = [];
+  for (let i = 0; i + hop <= x.length; i += hop) {
+    let sum = 0;
+    for (let k = i; k < i + hop; k++) sum += x[k] * x[k];
+    db.push(10 * Math.log10(sum / hop + 1));
+  }
+  const sorted = [...db].sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.1)];
+  const loud = sorted[Math.floor(sorted.length * 0.95)];
+  const thr = floor + 0.35 * (loud - floor);
+  const out: number[] = [];
+  let quiet = 4;
+  for (let i = 0; i < db.length; i++) {
+    if (db[i] < thr) quiet++;
+    else {
+      if (quiet >= 4) out.push(i / 100);
+      quiet = 0;
+    }
+  }
+  return out;
+}

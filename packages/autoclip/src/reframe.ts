@@ -4,8 +4,8 @@ import { join } from "node:path";
 import type { Layout, Segment, Shot } from "./types.ts";
 import { exists, fetchOnce, run } from "./shared.ts";
 
-/** [cx, cy, w, h, score], all fractions of the frame. */
-export type Face = [number, number, number, number, number];
+/** [cx, cy, w, h, score, ...embedding]: position as fractions of the frame, then an optional unit-length identity embedding. */
+export type Face = number[];
 export type Sample = { t: number; faces: Face[] };
 /** A stretch of silence, [start, end] in seconds. */
 export type Pause = [number, number];
@@ -88,13 +88,59 @@ function dominant(s: Sample): { n: number; left: number; right: number; bottom: 
   };
 }
 
+/** Two faces are the same person when their SFace embeddings agree this much (SFace's own cosine threshold). */
+const SAME = 0.363;
+const cosine = (a: number[], b: number[]) => a.reduce((s, v, k) => s + v * b[k], 0);
+const embedding = (f: Face) => (f.length > 5 ? f.slice(5) : undefined);
+
 /**
- * One layout for a whole shot, from the faces sampled inside it. A still crop
- * when the faces fit one crop width, the whole frame over a blur when they do
+ * The person on screen most across a video's clips (the guest, in a podcast):
+ * faces grouped by identity, each group weighted by how often it appears.
+ * Undefined when the samples carry no embeddings.
+ */
+export function mainIdentity(clips: Sample[][]): number[] | undefined {
+  const groups: { centre: number[]; n: number }[] = [];
+  for (const s of clips.flat()) for (const f of s.faces) {
+    const e = embedding(f);
+    if (!e) continue;
+    const g = groups.find((x) => cosine(x.centre, e) > SAME);
+    if (!g) groups.push({ centre: e, n: 1 });
+    else {
+      // Running mean, renormalised, so the group's centre settles on the person.
+      const sum = g.centre.map((v, k) => v * g.n + e[k]);
+      const len = Math.hypot(...sum) || 1;
+      g.centre = sum.map((v) => v / len);
+      g.n++;
+    }
+  }
+  return groups.sort((a, b) => b.n - a.n)[0]?.centre;
+}
+
+const isMain = (f: Face, main?: number[]) => !!main && !!embedding(f) && cosine(embedding(f)!, main) > SAME;
+
+/**
+ * One layout for a whole shot, from the faces sampled inside it. When the main
+ * speaker is in the shot, the crop holds on him, set off-centre toward whoever
+ * is beside him, so he fills about 70% of the frame and the other person stays
+ * at its edge; a wide two-shot no longer drops to the whole frame. A split
+ * screen (faces half a frame apart) is held on him alone, clear of the divider. Otherwise:
+ * a still crop when the faces fit one crop width, the whole frame when they do
  * not, a centre crop when nobody was found. Cameras here are locked off, so the
  * crop never pans within a shot.
  */
-export function layout(samples: Sample[]): Layout {
+export function layout(samples: Sample[], main?: number[]): Layout {
+  const withFaces = samples.filter((s) => s.faces.length);
+  const mains = withFaces.flatMap((s) => s.faces.filter((f) => isMain(f, main)));
+  if (main && mains.length >= Math.max(1, withFaces.length * 0.4)) {
+    const mx = median(mains.map((f) => f[0]));
+    const others = withFaces.flatMap((s) => s.faces.filter((f) => !isMain(f, main) && f[2] >= 0.5 * median(mains.map((m) => m[2]))));
+    const ox = others.length >= withFaces.length * 0.4 ? median(others.map((f) => f[0])) : undefined;
+    // In one room (faces under a third of the frame apart), lean toward the other person so he stays at the edge.
+    // Further apart is a split screen: hold on the main speaker alone, nudged away from the divider.
+    const lean = ox === undefined ? 0 : Math.abs(ox - mx) < 0.33 ? Math.sign(ox - mx) * Math.min(0.13, 0.4 * Math.abs(ox - mx)) : Math.sign(mx - ox) * 0.03;
+    const y = Math.round(median(mains.map((f) => f[1] + f[3] / 2)) * 1000) / 1000;
+    return { kind: "crop", x: Math.min(1 - CROP_W / 2, Math.max(CROP_W / 2, mx + lean)), y, main: true };
+  }
   const spans = samples.map(dominant).filter((d) => d !== undefined);
   if (!spans.length) return { kind: "crop", x: 0.5 };
   const n = median(spans.map((d) => d.n));
@@ -113,7 +159,7 @@ export function layout(samples: Sample[]): Layout {
  * next sample agrees. Samples with no faces are skipped, not treated as a change.
  * ponytail: a missed cut is placed between two samples, so up to 0.25 s off at 2 fps.
  */
-export function shots(cuts: number[], samples: Sample[], duration: number): Shot[] {
+export function shots(cuts: number[], samples: Sample[], duration: number, main?: number[]): Shot[] {
   const bounds = [...cuts];
   const seen = samples.filter((s) => s.faces.length);
   const sig = (s: Sample) => dominant(s)!;
@@ -130,10 +176,34 @@ export function shots(cuts: number[], samples: Sample[], duration: number): Shot
   for (let i = 0; i < edges.length - 1; i++) {
     const [start, end] = [edges[i], edges[i + 1]];
     const inner = samples.filter((s) => s.t >= start + 0.2 && s.t <= end - 0.2);
-    out.push({ start, end, ...layout(inner.length ? inner : samples.filter((s) => s.t >= start && s.t <= end)) });
+    out.push({ start, end, ...layout(inner.length ? inner : samples.filter((s) => s.t >= start && s.t <= end), main) });
   }
-  return out;
+  return steady(out);
 }
+
+/**
+ * Shots from the same camera angle share one crop: the trials re-measured each
+ * shot, so a cut back to the same camera nudged the picture a few percent, which
+ * read as the camera shifting. Crops of the same person within 6% of each other
+ * are set to their median.
+ */
+export function steady(list: Shot[]): Shot[] {
+  const crops = list.filter((s): s is Extract<Shot, { kind: "crop" }> => s.kind === "crop");
+  const done = new Set<Shot>();
+  for (const s of crops) {
+    if (done.has(s)) continue;
+    const group = crops.filter((o) => !done.has(o) && !!o.main === !!s.main && Math.abs(o.x - s.x) < 0.06);
+    const x = median(group.map((o) => o.x));
+    for (const o of group) { o.x = x; done.add(o); }
+  }
+  return list;
+}
+
+/** How much of an edit shows the main speaker, 0–1. */
+export const mainShare = (segs: Segment[]) => {
+  const total = segs.at(-1)?.end ?? 0;
+  return total ? segs.filter((s) => s.kind === "crop" && s.main).reduce((a, s) => a + s.end - s.start, 0) / total : 0;
+};
 
 /** Silences this long or longer are cut out of a clip; shorter ones are the speaker's rhythm. Cutting every breath made the first trials stutter. */
 const DEAD_AIR = 0.55;
@@ -232,6 +302,8 @@ export async function sceneCuts(video: string, ss: number, to: number): Promise<
 }
 
 const YUNET = "face_detection_yunet_2023mar.onnx";
+const SFACE = "face_recognition_sface_2021dec.onnx";
+const SFACE_URL = `https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/${SFACE}`;
 const YUNET_URL = `https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/${YUNET}`;
 
 const CACHE = join(homedir(), ".cache", "autoclip");
@@ -251,7 +323,8 @@ async function python(log: (line: string) => void): Promise<string> {
 export async function faces(video: string, ss: number, to: number, log: (line: string) => void): Promise<Sample[]> {
   const py = await python(log);
   const model = await fetchOnce(YUNET_URL, join(CACHE, YUNET), log, "face model (~230 KB)");
-  return JSON.parse(await run(py, [join(import.meta.dirname, "faces.py"), video, ss.toFixed(3), to.toFixed(3), "2", model])) as Sample[];
+  const sface = await fetchOnce(SFACE_URL, join(CACHE, SFACE), log, "face recognition model (~37 MB)");
+  return JSON.parse(await run(py, [join(import.meta.dirname, "faces.py"), video, ss.toFixed(3), to.toFixed(3), "2", model, sface])) as Sample[];
 }
 
 const MODNET_URL = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx";

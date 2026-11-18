@@ -109,8 +109,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
         const id = `cap-${i}-${r}-${k}`;
         tweens.push(
           w.punch
-            ? `tl.fromTo("#${id}", { opacity: 0, scale: 1.18${tier.gradient ? "" : `, filter: "blur(10px)"`} }, { opacity: 1, scale: 1${tier.gradient ? "" : `, filter: "blur(0px)"`}, duration: 0.4, ease: "back.out(1.7)" }, ${n(w.start)});`
-            : `tl.fromTo("#${id}", { opacity: 0, y: 18, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.22, ease: "power3.out" }, ${n(w.start)});`,
+            // Keywords settle in from slightly larger, with no bounce: calm, not punchy.
+            ? `tl.fromTo("#${id}", { opacity: 0, scale: 1.06${tier.gradient ? "" : `, filter: "blur(5px)"`} }, { opacity: 1, scale: 1${tier.gradient ? "" : `, filter: "blur(0px)"`}, duration: 0.32, ease: "power3.out" }, ${n(w.start)});`
+            : `tl.fromTo("#${id}", { opacity: 0, y: 8, filter: "blur(4px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, ${n(w.start)});`,
         );
         return `<span id="${id}" class="w">${esc(w.w)}</span>`;
       }).join("");
@@ -124,16 +125,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   const gfx: string[] = [];
   for (const [i, g] of graphics.entries()) gfx.push(await renderGraphic(ctx, g, i));
 
-  // A short whip of blur across each camera change, so cuts between angles feel like one move.
-  segments.forEach((seg, k) => {
-    if (k && segments[k - 1].shot !== seg.shot) {
-      sound("whoosh", Math.max(0, seg.start - 0.15), 0.16);
-      tweens.push(
-        `tl.to("#picture", { filter: "blur(18px)", duration: 0.08, ease: "power2.in" }, ${n(Math.max(0, seg.start - 0.08))});`,
-        `tl.to("#picture", { filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, ${n(seg.start)});`,
-      );
-    }
-  });
+  // Camera changes are clean cuts: the trials' blur whip and whoosh on every cut drew attention to them.
 
   if (hook) {
     tweens.push(

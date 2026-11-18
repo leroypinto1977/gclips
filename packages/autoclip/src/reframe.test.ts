@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSegments, editGraph, keepRanges, layout, parsePauses, shots, skipRange, snapIn, snapOut, type Face, type Sample } from "./reframe.ts";
+import { buildSegments, editGraph, keepRanges, layout, mainIdentity, parsePauses, shots, skipRange, snapIn, snapOut, steady, type Face, type Sample } from "./reframe.ts";
 
 test("edges snap to the nearest pause and keep the pad inside it", () => {
   // Whisper says speech starts at 10.0; the real pause is 10.2–10.55.
@@ -88,4 +88,25 @@ test("a dropped filler with no pause after it leaves its neighbour's words alone
   assert.ok(Math.abs(from - 865.49) < 1e-9);
   // A filler with clean pauses either side goes completely.
   assert.deepEqual(skipRange(10, 11, [[9.6, 9.9], [11.1, 11.5]]).map((x) => +x.toFixed(2)), [9.68, 11.42]);
+});
+
+test("identity: the main speaker is the most-seen face; a two-shot holds on him, leaning toward the other; one crop per camera", () => {
+  const unit = (v: number[]) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  const kennet = unit([1, 0.1, 0, 0]);
+  const host = unit([0, 0.1, 1, 0]);
+  const face = (x: number, e: number[]): number[] => [x, 0.4, 0.1, 0.18, 0.9, ...e];
+  const close = (t: number, x: number) => ({ t, faces: [face(x, kennet)] });
+  const clips = [[close(0, 0.46), close(0.5, 0.47), { t: 1, faces: [face(0.5, host)] }, close(1.5, 0.45)]];
+  const main = mainIdentity(clips)!;
+  assert.ok(main[0] > 0.9, "the face seen most is the main speaker");
+  // A two-shot in one room: host at 0.45, Kennet at 0.7. Held on Kennet, leaning toward the host.
+  const two = [0, 0.5, 1].map((t) => ({ t, faces: [face(0.45, host), face(0.7, kennet)] }));
+  const l = layout(two, main);
+  assert.ok(l.kind === "crop" && l.main && l.x < 0.7 && l.x > 0.55, "on Kennet, leaning toward the host");
+  // A split screen: host's half centred at 0.25, Kennet's at 0.75. Held on Kennet alone, away from the divider.
+  const split = layout([0, 0.5, 1].map((t) => ({ t, faces: [face(0.25, host), face(0.75, kennet)] })), main);
+  assert.ok(split.kind === "crop" && split.x > 0.75, "clear of the divider");
+  // Two shots of the same camera measured a little apart get one crop.
+  const s = steady([{ start: 0, end: 2, kind: "crop", x: 0.45, main: true }, { start: 2, end: 4, kind: "crop", x: 0.48, main: true }]);
+  assert.equal(s[0].kind === "crop" && s[0].x, s[1].kind === "crop" && s[1].x);
 });

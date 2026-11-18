@@ -1,13 +1,11 @@
 /**
- * Pure timing for the finished Reel: caption lines, word highlights and zoom
- * cues. No Node imports, because the Remotion composition imports it too.
+ * Pure timing for the finished Reel: caption lines, word highlights and the
+ * slow push. No Node imports, because the Remotion composition imports it too.
  */
 import type { Segment, Shot } from "./types.ts";
 
 export type Word = { w: string; start: number; end: number; punch: boolean };
 export type Line = { start: number; end: number; words: Word[] };
-/** "out": starts zoomed in and eases out (on camera cuts). "in": a punch-in on an emphasised word. */
-export type Cue = { t: number; kind: "in" | "out"; hold: number; originY: number };
 /**
  * One chunk of speech as Claude captions it. In `text`, `*words*` are the big
  * punch tier and " / " breaks a phrase; everything else is the small lead-in.
@@ -46,27 +44,30 @@ export function parsePhrases(text: string): { w: string; punch: boolean }[][] {
  */
 export function buildLines(spoken: Spoken[]): Line[] {
   const out: Line[] = [];
-  const weight = (w: string) => w.length + 2;
   for (const s of spoken) {
     const phrases = parsePhrases(s.text);
     const total = phrases.flat().reduce((a, x) => a + weight(x.w), 0);
     if (!total) continue;
-    const timed = s.starts && s.starts.length === phrases.length && s.starts.every((t, i) => i === 0 || t > s.starts![i - 1]);
-    const spans = phrases.map((p, i) => {
-      if (timed) return [s.starts![i], s.starts![i + 1] ?? s.end] as const;
-      const before = phrases.slice(0, i).flat().reduce((a, x) => a + weight(x.w), 0);
-      const mine = p.reduce((a, x) => a + weight(x.w), 0);
-      const per = (s.end - s.start) / total;
-      return [s.start + before * per, s.start + (before + mine) * per] as const;
-    });
+    // Where each phrase falls if the chunk's speech runs at an even rate, by syllables.
+    const per = (s.end - s.start) / total;
+    const even = phrases.map((_, i) => s.start + phrases.slice(0, i).flat().reduce((a, x) => a + weight(x.w), 0) * per);
+    const timed = s.starts && s.starts.length === phrases.length;
+    // Whisper's time when it agrees with the even estimate; the estimate when Whisper is far off
+    // (its Tamil words do not always match the Thanglish phrase, and then its time can be a second out).
+    const starts: number[] = [];
+    for (const [i, e] of even.entries()) {
+      const w = timed ? s.starts![i] : undefined;
+      const t = w !== undefined && Math.abs(w - e) <= 0.35 ? w : e;
+      starts.push(Math.max(t, (starts.at(-1) ?? -Infinity) + 0.15));
+    }
     phrases.forEach((p, i) => {
-      const [a, b] = spans[i];
-      const per = (b - a) / p.reduce((x, w) => x + weight(w.w), 0);
+      const [a, b] = [starts[i], Math.max(starts[i] + 0.2, starts[i + 1] ?? s.end)];
+      const step = (b - a) / p.reduce((x, w) => x + weight(w.w), 0);
       let t = a;
       const line: Line = { start: a, end: b, words: [] };
       for (const { w, punch } of p) {
-        line.words.push({ w, start: t, end: t + weight(w) * per, punch });
-        t += weight(w) * per;
+        line.words.push({ w, start: t, end: t + weight(w) * step, punch });
+        t += weight(w) * step;
       }
       out.push(line);
     });
@@ -74,51 +75,42 @@ export function buildLines(spoken: Spoken[]): Line[] {
   return out;
 }
 
+/** Roughly how long a Thanglish word takes to say: its vowel groups (syllables), numbers by their digits, plus a gap. */
+function weight(w: string): number {
+  const digits = (w.match(/\d+/g) ?? []).reduce((a, d) => a + Math.min(4, d.length) * 1.5, 0);
+  const syllables = (w.toLowerCase().replace(/\d+/g, "").match(/[aeiouy]+/g) ?? []).length;
+  return Math.max(1, syllables + digits) + 0.5;
+}
+
 /**
- * Zoom-outs on every camera cut, where the jump in scale hides inside the cut,
- * and punch-ins on the first punch word of a phrase, at least 3 s apart and clear of the next cut.
- * Origin sits on the face (a third down) for crops, mid-frame for wide shots.
+ * Pin each phrase to the moment its sound begins. Whisper's word times are
+ * close but its Tamil words do not always line up with the Thanglish phrases
+ * (English words come out as Tamil ones), so a phrase can start a beat early or
+ * late. Each start moves to the nearest voiced-run onset within 0.25 s before or
+ * 0.35 s after it, keeping phrases in order, and shows `lead` early so the eye
+ * meets the word as it is heard. The phrase's words keep their relative spacing
+ * inside its new span.
  */
-export function zoomCues(lines: Line[], shots: Shot[]): Cue[] {
-  const origin = (t: number) => (shots.find((s) => t >= s.start && t < s.end)?.kind === "fit" ? 0.5 : 0.3);
-  const cues: Cue[] = shots.map((s) => ({ t: s.start, kind: "out", hold: 0, originY: origin(s.start) }));
-  let last = -Infinity;
-  for (const line of lines) {
-    for (const w of line.words) {
-      if (!w.punch || w.start - last < 3) continue;
-      const nextCut = shots.find((s) => s.start > w.start)?.start ?? Infinity;
-      if (nextCut - w.start < 1.2 || shots.some((s) => Math.abs(s.start - w.start) < 0.8)) continue;
-      const hold = Math.min(2.2, Math.max(0.8, line.end - w.start), nextCut - w.start - 0.4);
-      cues.push({ t: w.start, kind: "in", hold, originY: origin(w.start) });
-      last = w.start;
-    }
+export function snapLines(lines: Line[], onsets: number[], lead = 0.04): Line[] {
+  const out: Line[] = [];
+  for (const [i, l] of lines.entries()) {
+    const floor = (out.at(-1)?.start ?? -Infinity) + 0.2;
+    const ceil = (lines[i + 1]?.start ?? Infinity) - 0.2;
+    const near = onsets.filter((o) => o >= l.start - 0.25 && o <= l.start + 0.35 && o > floor && o < ceil).sort((a, b) => Math.abs(a - l.start) - Math.abs(b - l.start))[0];
+    const start = Math.max(0, (near ?? l.start) - lead);
+    const end = Math.max(start + 0.2, l.end);
+    const k = (end - start) / Math.max(1e-6, l.end - l.start);
+    out.push({ start, end, words: l.words.map((w) => ({ ...w, start: start + (w.start - l.start) * k, end: start + (w.end - l.start) * k })) });
   }
-  return cues.sort((a, b) => a.t - b.t);
+  return out;
 }
 
-const easeOut = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
-const easeInOut = (x: number) => {
-  const c = Math.min(1, Math.max(0, x));
-  return c < 0.5 ? 4 * c ** 3 : 1 - (-2 * c + 2) ** 3 / 2;
-};
-
-/** Kept small: big scale jumps read as stutter in the first trials. */
-export const ZOOM = { out: 1.07, in: 1.06 };
-
-/** Scale and vertical origin at time t: the latest cue decides. */
-export function zoomAt(t: number, cues: Cue[]): { scale: number; originY: number } {
-  let cue: Cue | undefined;
-  for (const c of cues) if (c.t <= t) cue = c;
-  if (!cue) return { scale: 1, originY: 0.3 };
-  const dt = t - cue.t;
-  if (cue.kind === "out") return { scale: ZOOM.out - (ZOOM.out - 1) * easeOut(dt / 0.8), originY: cue.originY };
-  const up = (ZOOM.in - 1) * easeOut(dt / 0.25);
-  const down = dt > cue.hold ? (ZOOM.in - 1) * easeInOut((dt - cue.hold) / 0.4) : 0;
-  return { scale: 1 + up - down, originY: cue.originY };
-}
-
-/** How far the slow push-in travels across one camera shot. */
-export const PUSH = 0.05;
+/**
+ * How far the slow push-in travels across one camera shot: the only camera
+ * move. The trials' punch-ins on keywords and zoom-outs on cuts read as too
+ * much zooming, so they are gone; a 3% drift over a whole shot is felt, not seen.
+ */
+export const PUSH = 0.03;
 
 /**
  * A slow, steady push-in across each camera shot, measured from the shot's

@@ -42,8 +42,8 @@ export type Candidate = {
   origin?: "planned" | "extra";
 };
 
-/** How one camera shot is held: on its faces centred at `x` (fraction of width), or whole because the faces spread too wide. `y` is how far down the frame the faces reach. */
-export type Layout = { kind: "crop"; x: number; y?: number } | { kind: "fit"; y?: number };
+/** How one camera shot is held: on its faces centred at `x` (fraction of width), or whole because the faces spread too wide. `y` is how far down the frame the faces reach; `main` marks a shot held on the main speaker. */
+export type Layout = { kind: "crop"; x: number; y?: number; main?: boolean } | { kind: "fit"; y?: number };
 
 /** A stretch between camera changes, in seconds from the start of the clip. */
 export type Shot = { start: number; end: number } & Layout;

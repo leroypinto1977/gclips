@@ -41,7 +41,8 @@ punch, pointer, sticker, counter, list, versus, flashback, compare, badge),
 each matched to a type of story beat, with its own motion and a soft sound.
 Read the clip as a story, give graphics only to the beats that carry it (one to
 three per reel), and vary templates and accent colour across a video's reels.
-Every camera change gets a quick blur and whoosh on its own.
+Sounds are few and quiet: one soft sound per graphic, well under the voice,
+and nothing on camera changes.
 
 ## Text style (`style` in captions.json)
 
@@ -63,10 +64,19 @@ to a breath (0.15 s each side), and a pause is put back rather than leave a
 sliver of speech under 0.8 s on its own. Cutting every breath (the first trial)
 made clips stutter. Sentences listed in a pick's `drop` are removed too.
 
-Motion is continuous: one slow push-in per camera shot (5%) that carries
-straight through the jump cuts inside it, a small zoom-out (7%) on each camera
-cut, and a punch-in (6%) on punch words at most every 3 s. No zoom steps on
-jump cuts: they broke the motion.
+Motion is calm: one slow push-in per camera shot (3%) that carries straight
+through the jump cuts inside it, and nothing else. The team's feedback on the
+trials was "too much zoom in, zoom out": the keyword punch-ins and the
+zoom-outs on camera cuts are gone, and camera changes are clean cuts with no
+blur or whoosh. Keywords settle in gently, with no bounce.
+
+Framing favours the main speaker (the guest, found as the face seen most
+across the video's clips): any shot he is in holds on him, set slightly
+toward whoever sits beside him, so he fills about 70% of the frame and the
+other person stays at its edge. Cuts back to the same camera reuse one crop,
+so the picture never nudges sideways. `cut` (and `reframe`) print how much of
+each reel shows him; the team wants about 70% or more. A reel far under that,
+because the source cut to the host, is a weaker pick for a guest page.
 
 ## Music
 

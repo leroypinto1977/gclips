@@ -79,9 +79,9 @@ next camera change, so pick a chunk whose shot holds for at least 1.5 seconds.
 
 | Template | Beat it is for | What it does | Sound |
 |---|---|---|---|
-| `ring` | The reveal or payoff line | An orbit ring with ticks draws around the head and turns, behind the person | swish + chime |
+| `ring` | The reveal or payoff line | An orbit ring with ticks draws around the head and turns, behind the person | soft swish |
 | `halo` | A quiet, wise or tender line | A soft disc of light blooms behind the head and breathes; one ripple goes out (behind) | shimmer |
-| `burst` | A bold claim, hype, a shock | Speed lines shoot out from behind the head and away (behind) | bass thump + whoosh |
+| `burst` | A bold claim, hype, a shock | Speed lines shoot out from behind the head and away (behind) | soft bass thump |
 | `dial` | Time running out, a deadline, "life is short" | A timer ring around the head drains as the line plays (behind) | clock ticks |
 | `pulse` | Love, life, family, feeling | A heartbeat line runs across behind the speaker, spiking either side of the head (behind) | heartbeat |
 | `outline` | The spotlight is on this person: "that's him", the moral | A glowing line traces the speaker's silhouette | swish + shimmer |
@@ -96,7 +96,8 @@ next camera change, so pick a chunk whose shot holds for at least 1.5 seconds.
 | `compare` | Then and now, with both numbers stated | Two bars rise beside the speaker; the "then" is a black-and-white flashback | rewind + rise |
 | `badge` | Introducing the speaker | Name tag above the head; only with a name the video gives for that person | pop |
 
-Every camera change also gets a quick blur and a soft whoosh on its own.
+Camera changes are clean cuts, with no blur and no sound. Each graphic carries
+one soft sound, kept quiet; the team found more than that disturbing.
 
 ## Choosing, per reel and per video
 

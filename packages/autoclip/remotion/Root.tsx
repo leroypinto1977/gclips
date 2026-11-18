@@ -2,7 +2,7 @@ import { Composition } from "remotion";
 import { Reel, type ReelProps } from "./Reel.tsx";
 
 const FPS = 25;
-const empty: ReelProps = { video: "", duration: 1, cues: [], frame: "tall", segments: [] };
+const empty: ReelProps = { video: "", duration: 1, frame: "tall", segments: [] };
 
 export const Root = () => (
   <Composition

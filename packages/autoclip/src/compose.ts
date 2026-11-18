@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Candidate, Source, Word } from "./types.ts";
 import type { Plan } from "./cut.ts";
-import { type Chunk, speechChunks, tamilChunks } from "./captions.ts";
+import { type Chunk, speechChunks, speechOnsets, tamilChunks } from "./captions.ts";
 import { silences } from "./reframe.ts";
-import { buildLines, shotsOf, sourceRanges, zoomCues, type Spoken } from "./motion.ts";
+import { buildLines, snapLines, sourceRanges, type Spoken } from "./motion.ts";
 import { fetchTrack, loadBank, musicStart, type Track } from "./bgm.ts";
 import { cached, exists, readJson } from "./shared.ts";
 import { timed } from "./bank.ts";
@@ -84,12 +84,14 @@ export async function reelProps(c: Candidate, format?: number) {
     const starts = l.at?.map((n) => k.words?.[n]?.start).filter((t): t is number => t !== undefined);
     return { start: k.start, end: k.end, text: l.text, starts: starts?.length === l.at?.length ? starts : undefined };
   });
-  const lines = buildLines(spoken);
+  // Phrases pinned to where their sound actually starts in the edit's audio.
+  const onsets = await cached<number[]>(`${stem(c)}.onsets.json`, () => speechOnsets(c.cutFile!));
+  const lines = snapLines(buildLines(spoken), onsets);
   const { frame, style, hook, bgm, energy, accent, title, titleStyle, grade, punchAccent, progress } = data;
   const graphics = data.graphics.map((g) => timed(g, chunk));
   const props = {
     video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent, title, titleStyle, grade, punchAccent, progress,
-    segments: plan.segments, cues: zoomCues(lines, shotsOf(plan.segments)),
+    segments: plan.segments,
   };
   return { props, bgm, energy };
 }
@@ -104,13 +106,13 @@ export async function bundleReel(reelsDir: string, log: (line: string) => void):
 type Props = Awaited<ReturnType<typeof reelProps>>["props"];
 export type TimedGraphic = Props["graphics"][number];
 
-/** Render one reel's picture unless `out` is newer than the clip's captions (which set the punch-in zooms). */
+/** Render one reel's picture unless `out` is newer than the clip's edit plan (its framing). */
 export async function renderReel(c: Candidate, serveUrl: string, inputProps: Props, out: string, log: (line: string) => void): Promise<void> {
   const { stat } = await import("node:fs/promises");
-  const fresh = await stat(out).then((v) => stat(`${stem(c)}.captions.json`).then((cap) => v.mtimeMs > cap.mtimeMs), () => false);
+  const fresh = await stat(out).then((v) => stat(`${stem(c)}.json`).then((plan) => v.mtimeMs > plan.mtimeMs), () => false);
   if (fresh) return;
   const { renderMedia, selectComposition } = await import("@remotion/renderer");
-  log(`rendering #${c.rank}'s picture: ${inputProps.frame}, ${inputProps.cues.filter((q) => q.kind === "in").length} punch-ins`);
+  log(`rendering #${c.rank}'s picture: ${inputProps.frame}`);
   const composition = await selectComposition({ serveUrl, id: "Reel", inputProps });
   await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: out, inputProps, crf: 18, pixelFormat: "yuv420p", audioBitrate: "192k" });
 }

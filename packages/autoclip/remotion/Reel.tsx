@@ -1,28 +1,27 @@
 import { AbsoluteFill, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { pushAt, segmentAt, shotsOf, zoomAt, type Cue } from "../src/motion.ts";
+import { pushAt, segmentAt, shotsOf } from "../src/motion.ts";
 import type { Segment } from "../src/types.ts";
 import { place, type Frame } from "../src/look.ts";
 
 /**
- * The picture only: the reframed edit with its push-ins and zooms, and the
+ * The picture only: the reframed edit with its slow push, and the
  * voice. Captions, hook, graphics and music are HyperFrames layers on top (see
  * src/hyperframes.ts), so the look lives in one place.
  */
 export type ReelProps = {
-  video: string; duration: number; cues: Cue[];
+  video: string; duration: number;
   /** How the 16:9 edit sits in the 9:16 frame. */
   frame: Frame;
   segments: Segment[];
 };
 
-export const Reel = ({ video, cues, frame: framing, segments }: ReelProps) => {
+export const Reel = ({ video, frame: framing, segments }: ReelProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
   const seg = segmentAt(segments, t);
-  const z = zoomAt(t, cues);
   // One slow push-in per camera shot that carries straight through jump cuts, so motion never restarts mid-shot.
-  const scale = z.scale * pushAt(t, shotsOf(segments));
+  const scale = pushAt(t, shotsOf(segments));
   const { box, video: v, faceX } = place(framing, seg);
   // Zoom toward the face inside the box, so the picture never spills out of its frame.
   const originX = ((v.left + faceX * v.width) / box.width) * 100;
@@ -37,7 +36,7 @@ export const Reel = ({ video, cues, frame: framing, segments }: ReelProps) => {
         />
       ) : null}
       <div style={{ position: "absolute", left: box.left, top: box.top, width: box.width, height: box.height, overflow: "hidden", borderRadius: box.radius }}>
-        <div style={{ position: "absolute", inset: 0, transform: `scale(${scale})`, transformOrigin: `${originX}% ${z.originY * 100}%` }}>
+        <div style={{ position: "absolute", inset: 0, transform: `scale(${scale})`, transformOrigin: `${originX}% 35%` }}>
           {video ? (
             <OffthreadVideo
               src={staticFile(video)}

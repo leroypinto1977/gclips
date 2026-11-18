@@ -6,7 +6,7 @@ import { hires, ingest } from "./ingest.ts";
 import { transcribe } from "./transcribe.ts";
 import { sentences } from "./candidates.ts";
 import { Picks, brief, rank } from "./score.ts";
-import { reelCuts } from "./cut.ts";
+import { reelCuts, reframePlans } from "./cut.ts";
 import { captionBrief } from "./compose.ts";
 import { buildPreviews, exportPreviews } from "./hyperframes.ts";
 import { parseFormats } from "./formats.ts";
@@ -19,6 +19,8 @@ const USAGE = `usage:
       download (or link a 16:9 file), transcribe locally, write <out>/<id>/brief.md for Claude to score
   autoclip cut <video-id> [--out DIR] [--top N] [--no-cut]
       read <out>/<id>/picks.json, rank, render the top N as 1080×1920 Reels
+  autoclip reframe <video-id> [--out DIR] [--reels LIST]
+      re-frame cut reels (faces, main speaker, crops) without changing the edit
   autoclip captions <video-id> [--out DIR]
       transcribe each reel in Tamil, write <out>/<id>/captions.md for Claude to caption
   autoclip render <video-id> [--out DIR] [--formats LIST] [--reels LIST]
@@ -126,6 +128,9 @@ try {
       }
       for (const f of await exportPreviews(projects.sort(), join(dir, "final"), log)) console.log(f);
     }
+  } else if (cmd === "reframe" && arg) {
+    const dir = join(values.out, arg);
+    await reframePlans(await readJson<Source>(join(dir, "source.json")), await chosen(dir), log);
   } else if ((cmd === "captions" || cmd === "render") && arg) {
     const dir = join(values.out, arg);
     const candidates = await readJson<Candidate[]>(join(dir, "candidates.json"));
