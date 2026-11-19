@@ -4,7 +4,7 @@
  * story graphics and music are HTML layers over it, so the user can watch and
  * tweak them in the HyperFrames preview, then `export` renders the result.
  */
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { getInfo as anton } from "@remotion/google-fonts/Anton";
 import { getInfo as archivoBlack } from "@remotion/google-fonts/ArchivoBlack";
@@ -347,6 +347,9 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
     } finally {
       await writeFile(index, html);
     }
+    // A landscape page design stays whole, centred in a 1080×1920 reel on the page's own colour.
+    const [w, h] = (html.match(/data-width="(\d+)" data-height="(\d+)"/) ?? []).slice(1).map(Number);
+    if (w > h) await toReel(voice, html.match(/html, body \{[^}]*background: ([^;]+);/)?.[1] ?? "black");
     if (tag && attr("data-hidden") !== "true" && attr("src")) {
       await mixUnder(voice, join(dir, attr("src")!), Number(attr("data-media-start") ?? 0), duration, out);
     } else await copyFile(voice, out);
@@ -354,4 +357,12 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
     files.push(out);
   }
   return files;
+}
+
+/** Fit a landscape render across a 1080×1920 reel, centred on `bg`, in place. */
+export async function toReel(file: string, bg: string): Promise<void> {
+  const tmp = file.replace(/\.mp4$/, ".reel.mp4");
+  await run("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", `scale=1080:-2:flags=lanczos,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=${bg}`,
+    "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", tmp]);
+  await rename(tmp, file);
 }
