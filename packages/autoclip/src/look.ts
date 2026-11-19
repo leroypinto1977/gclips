@@ -33,7 +33,7 @@ const ASPECT = 16 / 9;
  * not fit a crop, is always shown whole: cropping its centre showed half of
  * each person and the divider between them.
  */
-export function place(frame: Frame, seg: Segment | undefined): { box: Box; video: { left: number; top?: number; width: number; height: number }; faceX: number } {
+export function place(frame: Frame, seg: Segment | undefined, override?: Box): { box: Box; video: { left: number; top?: number; width: number; height: number }; faceX: number } {
   const faceX = seg?.kind === "crop" ? seg.x : 0.5;
   const hold = (boxW: number, boxH: number) => {
     // A box wider than 16:9 is filled by width instead, losing a little top and bottom.
@@ -51,6 +51,8 @@ export function place(frame: Frame, seg: Segment | undefined): { box: Box; video
     const box = { left, top, width, height, radius };
     return { box, video: wide ? whole(width, height) : hold(width, height), faceX };
   };
+  // A page format measured from its reference sets its own box.
+  if (override) return at(override.left, override.top, override.width, override.height, override.radius);
   if (frame === "photo") return at(0, 600, 1080, 756);
   if (frame === "square") return at(0, 500, 1080, 1080);
   if (frame === "framed") return at(0, 390, 1080, 1350);
@@ -70,8 +72,8 @@ export function place(frame: Frame, seg: Segment | undefined): { box: Box; video
  * the black below it. Otherwise: under the chin with a gap, no higher than 55%
  * down the picture, and leaving room for two rows before the picture ends.
  */
-export function captionTop(frame: Frame, seg: Segment | undefined): number {
-  const { box } = place(frame, seg);
+export function captionTop(frame: Frame, seg: Segment | undefined, override?: Box): number {
+  const { box } = place(frame, seg, override);
   // The page formats' bands are short: captions sit low on the picture, as on the pages they follow.
   if (frame === "photo" || frame === "square") return box.top + box.height - 150;
   if (frame === "wide" || frame === "classic") return Math.round(box.height * 0.68);

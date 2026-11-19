@@ -98,7 +98,7 @@ export async function reelProps(c: Candidate, format?: number) {
     video: basename(c.cutFile!), duration: plan.segments.at(-1)?.end ?? 0, hook, lines, style, frame, graphics, accent, title, titleStyle, grade, punchAccent, progress,
     segments: plan.segments,
     /** The page format's caption and title treatment, and the colour around its picture. */
-    look: format ? FORMATS[format].look : undefined, bg: (format && FORMATS[format].look?.bg) || "black",
+    look: format ? FORMATS[format].look : undefined, box: format ? FORMATS[format].look?.box : undefined, bg: (format && FORMATS[format].look?.bg) || "black",
   };
   return { props, bgm, energy };
 }

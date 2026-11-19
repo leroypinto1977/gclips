@@ -126,7 +126,11 @@ layout, caption type, title treatment and grade, set in `src/pages.ts`. They
 keep no motion graphics, progress bar or hook card, because the references
 have none. Not copied: the pages' logos, handles and end cards, their B-roll
 cut-aways (the edit has none to give), and name tags (a clip names no
-speaker). Titles in two tiers show the title's `*marked*` closing words big
+speaker). Fonts, sizes, colours and positions were measured from each
+reference; where a page's font is not free (Gilroy, Krisha, Berlin Sans,
+Autography, the condensed Didones) the closest free font stands in. All export
+as 1080×1920 reels: the landscape and 4:3 designs sit whole in the middle on
+the page's background. Titles in two tiers show the title's `*marked*` closing words big
 under the rest (the last two words when nothing is marked). The title-only
 formats (44, 47–50) show no captions, like their references.
 
@@ -134,29 +138,29 @@ formats (44, 47–50) show no captions, like their references.
 
 | # | Name | Reference | Layout | Captions | Title | Grade |
 |---|---|---|---|---|---|---|
-| 31 | prediction | figuringout.co Df2Svx1sqMa | photo band | small yellow Montserrat caps on the picture | claim, white condensed caps above | none |
-| 32 | townhall | figuringout.co Df2SM70MQwd | landscape | white Montserrat caps, keywords spaced yellow serif | callout, white lower-third bar for 6 s | none |
-| 33 | glow | figuringout.co Df2RoSsseWP | full-bleed | Title Case, keywords big neon yellow, lights up word by word | none | none |
-| 34 | coach | figuringout.co Df1heposkRb | landscape | white condensed caps | none | none |
-| 35 | verdict | figuringout.co DfzvDyfMi7A | whole shot on black | yellow condensed serif caps | warning, red condensed caps above | none |
-| 36 | golden | figuringout.co DfzoDLCxDw4 | photo band | white Montserrat caps, keywords serif caps | question, yellow-green condensed caps above | none |
-| 37 | needs | figuringout.co DfrzlsdsMqN | photo band | small gold Montserrat caps | number, heavy white caps above | none |
-| 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | yellow condensed serif caps, keywords big white condensed | none | none |
-| 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | gold condensed serif caps | claim, white bar, keywords red | none |
-| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | small outlined yellow condensed serif caps | none | none |
-| 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | italic serif, keywords big red condensed caps | none | warm |
-| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | small bold white, keywords in script | none | none |
-| 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | serif subtitles, keywords in script | none | none |
-| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, script over orange condensed caps, bottom right | sepia |
-| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | outlined Montserrat caps, keywords in rotating colours | none | none |
-| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | rounded heavy sans, orange over cream | none | none |
-| 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, white caps with italic serif keywords, above | none |
-| 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, small sans over big red serif caps | mono |
-| 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, white caps over yellow script, on the picture | moody |
-| 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, yellow script over yellow heavy caps | mono |
-| 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | bold white, keywords italic serif | none | none |
-| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | small yellow caps, keywords huge yellow condensed | none | none |
-| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | yellow handwriting subtitles, keywords bold italic | none | none |
-| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | lighter yellow handwriting subtitles, lower | none | none |
-| 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on dark green | subtitles in black boxes | callout, serif caps, keywords red | none |
-| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | small bold white, keywords caps on a red box | none | none |
+| 31 | prediction | figuringout.co Df2Svx1sqMa | rounded photo band | Montserrat 800 caps, lime, cut in | claim, Anton, two balanced lines above | none |
+| 32 | townhall | figuringout.co Df2SM70MQwd | landscape | Outfit 500 caps (for Gilroy); emphasis phrases in Times Bold (Tinos) yellow, letters closing up | callout, Montserrat 800 on a white lower-third for 7 s | none |
+| 33 | glow | figuringout.co Df2RoSsseWP | 4:5 picture | Bricolage Grotesque Title Case, words fade in from grey; keywords huge neon yellow, brightening | none | none |
+| 34 | coach | figuringout.co Df1heposkRb | landscape | Bebas Neue caps with a hard drop shadow, cut in | none | none |
+| 35 | verdict | figuringout.co DfzvDyfMi7A | whole shot, low on black | condensed Didone caps (Playfair squeezed) yellow; keywords white on a red box that wipes in | warning, Anton red above | none |
+| 36 | golden | figuringout.co DfzoDLCxDw4 | rounded photo band | Montserrat 800 caps; keyword lines typed in Times Bold (Tinos) beside the speaker | question, Bebas Neue lime above | none |
+| 37 | needs | figuringout.co DfrzlsdsMqN | taller photo band | Montserrat 800 caps gold, cut in | number, Roboto Condensed 900, two tight lines above | none |
+| 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | Bebas Neue big white caps, keywords lowercase Playfair yellow with an orange glow | none | none |
+| 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | Times (Tinos) caps squeezed, orange-gold | claim, Montserrat 800 on a white bar, keywords red | none |
+| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | condensed Didone caps (Playfair 900 squeezed) yellow, outlined, 1–3 words cut in | none | none |
+| 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | Times Italic lead over Krisha caps (Anton stand-in) yellow; lines with no keyword in Noteworthy; typed on, left of the speaker | none | warm |
+| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 tight, keywords in Italianno script, word by word | none | none |
+| 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | Times (Tinos) subtitles, keywords in Pinyon Script, line fades in | none | none |
+| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Autography script (Mrs Saint Delafield stand-in) over Anton caps in copper, bottom right | sepia |
+| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Montserrat 900 caps, thick outline, two rows; the phrase being said takes the block's colour (ten in turn) and grows | none | none |
+| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Berlin Sans FB Demi (Baloo 2 stand-in), row 1 orange, row 2 cream, keywords orange and bigger | none | none |
+| 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, Poppins 500 caps with Playfair Italic keywords, above | none |
+| 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, Poppins over big red Playfair caps fitted to one line | mono |
+| 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, Inter 900 caps over Italianno script yellow, on the picture | moody |
+| 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, Ms Madi signature script over Inter 900 caps, amber | mono |
+| 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | Inter 800 cream, keywords Playfair Italic on their own row, cut in | none | none |
+| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | Patrick Hand typed on, upper left; keywords huge Anton yellow | none | none |
+| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Kalam 700 yellow subtitles, no keywords | none | none |
+| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Kalam 400 yellow subtitles, keywords Poppins bold italic | none | none |
+| 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red | none |
+| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | Plus Jakarta Sans word by word; keywords caps on a fixed red box that wipes in | none | none |

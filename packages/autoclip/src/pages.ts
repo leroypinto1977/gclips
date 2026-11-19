@@ -8,21 +8,42 @@
 import type { Tier } from "../remotion/styles.ts";
 import { FONTS as f } from "../remotion/styles.ts";
 import type { FormatDef } from "./formats.ts";
+import type { Box } from "./look.ts";
 
 /** How a format's captions show beyond their style: where, how they appear, and on what. */
 export type CaptionLook = {
   /** Top of the caption block in canvas pixels; the frame's own spot when absent. */
   y?: number;
-  /** word: each word as it is said; line: the whole line at once, as subtitles; karaoke: the line shows dim and lights up word by word. */
-  reveal?: "word" | "line" | "karaoke";
-  /** Join a chunk's short phrases into subtitle lines of up to this many words, on one row. */
+  /** Centre x of the block (with a left-aligned style, its left edge); the canvas centre when absent. */
+  x?: number;
+  /**
+   * word: each word as it is said; line: the whole line fades in; cut: the whole line, no animation;
+   * type: each word typed on left to right as it is said; grey: each word fades in from grey;
+   * karaoke: the line shows dim and lights up word by word; highlight: the line shows white and the
+   * phrase being said takes the block's colour (`cycle`) and grows.
+   */
+  reveal?: "word" | "line" | "cut" | "type" | "grey" | "karaoke" | "highlight";
+  /** Join a chunk's short phrases into subtitle lines of up to this many words. */
   join?: number;
-  /** Each phrase on one row, keywords in their tier inline, as the reference pages set a single line (implied by `join`). */
+  /** All words on one row, keywords in their tier inline (the default when `join` is set). */
   inline?: boolean;
+  /** Split an inline block over this many rows. */
+  rows?: number;
+  /** Colours for the non-keyword words of each row, in turn. */
+  rowColors?: string[];
+  /** A line with any keyword is set wholly in the keyword tier: emphasis phrases, not single words. */
+  phrase?: boolean;
+  /** The tier for lines with no keyword, when the page sets those apart (a third font). */
+  plain?: Tier;
+  /** How keywords come in, over the line's own reveal. track: letters close up from wide spacing. */
+  punchIn?: "type" | "wipe" | "brighten" | "track";
+  /** Lines with a keyword sit here instead (centre x, top y), beside the speaker. */
+  punchAt?: { x: number; y: number };
   /** A box behind each caption row (a CSS colour). */
   box?: string;
-  /** A box behind the keyword tier (a CSS colour). */
+  /** A box behind the keyword row (a CSS colour), optionally a fixed [width, height]. */
   punchBox?: string;
+  punchBoxSize?: [number, number];
   /** Keyword colours taken in turn, one per line. */
   cycle?: string[];
 };
@@ -41,66 +62,100 @@ export type TitleLook = {
   box?: string;
   /** Seconds it stays; the whole reel when absent (a lower-third that leaves). */
   until?: number;
+  /** Wrap within this width, lines balanced; with `fit`, shrink each tier to one line within it. */
+  maxW?: number;
+  fit?: boolean;
+  /** Line height of a wrapped title. */
+  lh?: number;
+  /** Right margin of a right-aligned title. */
+  margin?: number;
 };
 
-export type PageLook = { captions: CaptionLook | "none"; title?: TitleLook; bg?: string };
+export type PageLook = { captions: CaptionLook | "none"; title?: TitleLook; bg?: string; box?: Box };
 
-const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: `"${family}"`, weight, size, upper: false, color, ...more });
+const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: family.includes('"') ? family : `"${family}"`, weight, size, upper: false, color, ...more });
 const caps = { upper: true };
+const flat = { shadow: "none" };
 const P = (name: string, frame: FormatDef["frame"], style: FormatDef["style"], grade: FormatDef["grade"], title: FormatDef["title"], music: FormatDef["music"], look: PageLook): FormatDef =>
   ({ name, frame, style, grade, accent: "white", title, titleStyle: "plain", punchAccent: false, density: "none", progress: false, music, look });
+const box = (left: number, top: number, width: number, height: number, radius = 0): Box => ({ left, top, width, height, radius });
+const times = '"Tinos", "Times New Roman"';
+const band = box(16, 579, 1048, 762, 27);
 
 export const PAGES: Record<number, FormatDef> = {
   // figuringout.co: photo band on black, condensed white title above, small yellow caps on the picture.
-  31: P("prediction", "photo", "prediction", "none", "claim", 0, { captions: { y: 1262, inline: true }, title: { lead: t(f.anton, 400, 58, "#FFFFFF", caps), stack: false, y: 488, align: "center" } }),
-  32: P("townhall", "wide", "townhall", "none", "callout", 1, { captions: { y: 735, inline: true }, title: { lead: t(f.montserrat, 800, 26, "#111111", caps), stack: false, y: 880, align: "center", box: "#FFFFFF", until: 6 } }),
-  33: P("glow", "crop", "neon", "none", "none", 2, { captions: { reveal: "karaoke" } }),
-  34: P("coach", "wide", "coach", "none", "none", 0, { captions: { y: 730, inline: true } }),
-  35: P("verdict", "letterbox", "verdict", "none", "warning", 1, { captions: { y: 1105, inline: true }, title: { lead: t(f.anton, 400, 60, "#D42A20", caps), stack: false, y: 592, align: "center" } }),
-  36: P("golden", "photo", "golden", "none", "question", 2, { captions: { y: 1262, inline: true }, title: { lead: t(f.anton, 400, 56, "#E4F542", caps), stack: false, y: 540, align: "center" } }),
-  37: P("needs", "photo", "needs", "none", "number", 0, { captions: { y: 1290, inline: true }, title: { lead: t(f.archivo, 400, 50, "#FFFFFF", caps), stack: false, y: 520, align: "center" } }),
-  38: P("duo", "wide", "duo", "none", "none", 1, { captions: { y: 640 } }),
-  39: P("fomo", "crop", "fomo", "none", "claim", 2, {
-    captions: { y: 1270, inline: true },
-    title: { lead: t(f.montserrat, 800, 34, "#111111", caps), punch: t(f.montserrat, 800, 34, "#D7261E", caps), stack: false, y: 1400, align: "center", box: "#FFFFFF" },
+  31: P("prediction", "photo", "prediction", "none", "claim", 0, { box: band, captions: { y: 1234, inline: true, reveal: "cut" }, title: { lead: t(f.anton, 400, 61, "#FFFFFF", { ...caps, ...flat }), stack: false, y: 500, align: "center", maxW: 760, lh: 1.2 } }),
+  32: P("townhall", "wide", "townhall", "none", "callout", 1, {
+    captions: { y: 735, inline: true, reveal: "cut", phrase: true, punchIn: "track" },
+    title: { lead: t(f.montserrat, 800, 32, "#111111", caps), stack: false, y: 877, align: "center", box: "#FFFFFF", until: 7.2 },
   }),
-  40: P("studio", "wide", "studio", "none", "none", 0, { captions: { y: 625, inline: true } }),
+  33: P("glow", "tall", "neon", "none", "none", 2, { captions: { y: 1325, reveal: "grey", punchIn: "brighten" } }),
+  34: P("coach", "wide", "coach", "none", "none", 0, { captions: { y: 700, inline: true, reveal: "cut" } }),
+  35: P("verdict", "letterbox", "verdict", "none", "warning", 1, {
+    box: box(0, 700, 1080, 608),
+    captions: { y: 1078, reveal: "cut", punchBox: "#DF0000", punchIn: "wipe" },
+    title: { lead: t(f.anton, 400, 77, "#CF0000", { ...caps, ...flat }), stack: false, y: 596, align: "center" },
+  }),
+  36: P("golden", "photo", "golden", "none", "question", 2, {
+    box: band,
+    captions: { y: 1236, inline: true, reveal: "cut", phrase: true, punchAt: { x: 400, y: 940 }, punchIn: "type" },
+    title: { lead: t(f.bebas, 400, 75, "#DBEC02", { ...caps, ...flat }), stack: false, y: 537, align: "center", maxW: 980, fit: true },
+  }),
+  37: P("needs", "photo", "needs", "none", "number", 0, {
+    box: box(0, 600, 1080, 825),
+    captions: { y: 1290, inline: true, reveal: "cut" },
+    title: { lead: t(f.robotoCondensed, 900, 70, "#FFFFFF", { ...caps, ...flat }), stack: false, y: 531, align: "center", maxW: 680, lh: 0.86 },
+  }),
+  38: P("duo", "wide", "duo", "none", "none", 1, { captions: { y: 560, inline: true, reveal: "cut" } }),
+  39: P("fomo", "crop", "fomo", "none", "claim", 2, {
+    captions: { y: 1270, inline: true, reveal: "cut" },
+    title: { lead: t(f.montserrat, 800, 47, "#111111", caps), punch: t(f.montserrat, 800, 47, "#FF0000", caps), stack: false, y: 1385, align: "center", box: "#FFFFFF", maxW: 963, fit: true },
+  }),
+  40: P("studio", "wide", "studio", "none", "none", 0, { captions: { y: 622, join: 3, reveal: "cut" } }),
   // Kennet Alphy's own pages and fan pages.
-  41: P("film", "classic", "film", "warm", "none", 1, { captions: { y: 640 } }),
-  42: P("whisper", "crop", "whisper", "none", "none", 2, { captions: { y: 1320, join: 4 } }),
-  43: P("letters", "crop", "letters", "none", "none", 0, { captions: { y: 1085, join: 5, reveal: "line" } }),
+  41: P("film", "classic", "film", "warm", "none", 1, {
+    captions: { x: 500, y: 465, join: 5, inline: false, reveal: "type", plain: t('"Noteworthy Light", "Noteworthy", "Kalam"', 300, 50, "#F0F031", { squeeze: 0.82, ...flat }) },
+  }),
+  42: P("whisper", "crop", "whisper", "none", "none", 2, { captions: { y: 1320, join: 4, reveal: "word" } }),
+  43: P("letters", "crop", "letters", "none", "none", 0, { captions: { y: 1010, join: 5, reveal: "line" } }),
   44: P("reflect", "wide", "coach", "sepia", "question", 1, {
     captions: "none",
-    title: { lead: t(f.alexBrush, 400, 100, "#EFE2C4"), punch: t(f.oswald, 700, 104, "#C8792C", caps), stack: true, y: 850, align: "right" },
+    title: { lead: t(`"Autography", "${f.saint}"`, 400, 125, "#E6DCC3", flat), punch: t(f.anton, 400, 117, "#B36E26", { ...caps, ...flat }), stack: true, y: 856, align: "right", margin: 120 },
   }),
-  45: P("books", "crop", "books", "none", "none", 2, { captions: { y: 1330, cycle: ["#33E05A", "#FF7A6E", "#FF8A1F", "#FFD21F"] } }),
-  46: P("revenge", "crop", "revenge", "none", "none", 0, { captions: { y: 1100 } }),
+  45: P("books", "crop", "books", "none", "none", 2, {
+    captions: { y: 1332, join: 4, rows: 2, reveal: "highlight", cycle: ["#FCDF04", "#FA7104", "#FD297C", "#03FC4F", "#FE0000", "#02CCE2", "#8C56FC", "#FD6199", "#05A6CF", "#F8854F"] },
+  }),
+  46: P("revenge", "crop", "revenge", "none", "none", 0, { captions: { y: 1065, join: 4, rows: 2, rowColors: ["#FBA000", "#F1E0C5"], reveal: "word" } }),
   47: P("verse", "framed", "cinema", "none", "claim", 1, {
+    box: box(0, 376, 1080, 1340),
     captions: "none",
-    title: { lead: t(f.montserrat, 700, 36, "#FFFFFF", caps), punch: t(f.playfairItalic, 600, 38, "#FFFFFF", { ...caps, italic: true }), stack: false, y: 335, align: "center" },
+    title: { lead: t(f.poppins, 500, 42, "#FAFAFA", caps), punch: t(f.playfairItalic, 700, 40, "#FFFFFF", { ...caps, italic: true, tracking: -0.02 }), stack: false, y: 348, align: "center" },
   }),
   48: P("signs", "square", "cinema", "mono", "number", 2, {
+    box: box(0, 513, 1080, 1080),
     captions: "none",
-    title: { lead: t(f.montserrat, 500, 44, "#FFFFFF"), punch: t(f.bodoni, 900, 96, "#D8231F", caps), stack: true, y: 410, align: "center" },
+    title: { lead: t(f.poppins, 400, 50, "#E4E3DF", flat), punch: t(f.playfair, 600, 121, "#F10000", { ...caps, tracking: -0.06, ...flat }), stack: true, y: 424, align: "center", maxW: 1000, fit: true },
   }),
   49: P("evolve", "framed", "cinema", "moody", "question", 0, {
+    box: box(0, 366, 1080, 1287),
     captions: "none",
-    title: { lead: t(f.montserrat, 900, 40, "#FFFFFF", caps), punch: t(f.pinyon, 400, 92, "#E7CF1E"), stack: true, y: 1330, align: "center" },
+    title: { lead: t(f.inter, 900, 52, "#FFFFFF", { ...caps, tracking: -0.04, shadow: "0 2px 6px rgba(0,0,0,0.6)" }), punch: t(f.italianno, 400, 155, "#F8D100", flat), stack: true, y: 1352, align: "center" },
   }),
   50: P("grow", "crop", "cinema", "mono", "warning", 1, {
     captions: "none",
-    title: { lead: t(f.alexBrush, 400, 96, "#F5C218"), punch: t(f.montserrat, 900, 104, "#F5C218", caps), stack: true, y: 1440, align: "center" },
+    title: { lead: t(f.msMadi, 400, 130, "#FFBD00", flat), punch: t(f.inter, 900, 133, "#FFBD00", { ...caps, tracking: -0.02, ...flat }), stack: true, y: 1442, align: "center", maxW: 1000, fit: true },
   }),
-  51: P("screen", "crop", "cinema", "none", "none", 2, { captions: {} }),
-  52: P("values", "classic", "values", "none", "none", 0, { captions: { y: 560 } }),
-  53: P("notes", "crop", "notes", "none", "none", 1, { captions: { y: 1235, join: 6, reveal: "line" } }),
-  54: P("diary", "crop", "diary", "none", "none", 2, { captions: { y: 1335, join: 5, reveal: "line" } }),
+  51: P("screen", "crop", "screen", "none", "none", 2, { captions: { y: 1100, reveal: "cut" } }),
+  52: P("values", "classic", "values", "none", "none", 0, { captions: { x: 120, y: 293, reveal: "type" } }),
+  53: P("notes", "crop", "notes", "none", "none", 1, { captions: { y: 1226, join: 6, reveal: "line" } }),
+  54: P("diary", "crop", "diary", "none", "none", 2, { captions: { y: 1323, join: 5, reveal: "cut" } }),
   55: P("drive", "inset", "drive", "none", "callout", 0, {
-    bg: "#0D1B14",
-    captions: { y: 942, join: 7, reveal: "line", box: "rgba(0,0,0,0.88)" },
-    title: { lead: t(f.playfair, 500, 58, "#FFFFFF", caps), punch: t(f.playfair, 500, 58, "#E0262B", caps), stack: false, y: 84, align: "center" },
+    bg: "#010C05",
+    box: box(62, 152, 1803, 879, 45),
+    captions: { y: 963, reveal: "cut", phrase: true, box: "#010C05" },
+    title: { lead: t(times, 400, 82, "#FFFFFF", { ...caps, ...flat }), punch: t(times, 400, 82, "#F5212A", { ...caps, ...flat }), stack: false, y: 84, align: "center", maxW: 1780, fit: true },
   }),
-  56: P("mastermind", "crop", "mastermind", "none", "none", 1, { captions: { y: 1240, punchBox: "#C8102E" } }),
+  56: P("mastermind", "crop", "mastermind", "none", "none", 1, { captions: { y: 1168, reveal: "word", punchBox: "rgba(200,16,40,0.75)", punchBoxSize: [680, 88], punchIn: "wipe" } }),
 };
 
 /** A title's words split into its tiers: the `*marked*` run, or the last two words when nothing is marked. */

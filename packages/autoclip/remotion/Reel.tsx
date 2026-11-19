@@ -1,7 +1,7 @@
 import { AbsoluteFill, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { pushAt, segmentAt, shotsOf } from "../src/motion.ts";
 import type { Segment } from "../src/types.ts";
-import { place, type Frame } from "../src/look.ts";
+import { place, type Box, type Frame } from "../src/look.ts";
 
 /**
  * The picture only: the reframed edit with its slow push, and the
@@ -15,16 +15,18 @@ export type ReelProps = {
   segments: Segment[];
   /** What shows around the picture: black, or a page format's colour. */
   bg?: string;
+  /** A page format's own picture box, measured from its reference. */
+  box?: Box;
 };
 
-export const Reel = ({ video, frame: framing, segments, bg = "black" }: ReelProps) => {
+export const Reel = ({ video, frame: framing, segments, bg = "black", box: override }: ReelProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
   const seg = segmentAt(segments, t);
   // One slow push-in per camera shot that carries straight through jump cuts, so motion never restarts mid-shot.
   const scale = pushAt(t, shotsOf(segments));
-  const { box, video: v, faceX } = place(framing, seg);
+  const { box, video: v, faceX } = place(framing, seg, override);
   // Zoom toward the face inside the box, so the picture never spills out of its frame.
   const originX = ((v.left + faceX * v.width) / box.width) * 100;
   return (

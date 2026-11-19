@@ -21,6 +21,14 @@ import { loadFont as oswald } from "@remotion/google-fonts/Oswald";
 import { loadFont as inter } from "@remotion/google-fonts/Inter";
 import { loadFont as alexBrush } from "@remotion/google-fonts/AlexBrush";
 import { loadFont as bodoni } from "@remotion/google-fonts/BodoniModa";
+import { loadFont as outfit } from "@remotion/google-fonts/Outfit";
+import { loadFont as tinos } from "@remotion/google-fonts/Tinos";
+import { loadFont as bricolage } from "@remotion/google-fonts/BricolageGrotesque";
+import { loadFont as robotoCondensed } from "@remotion/google-fonts/RobotoCondensed";
+import { loadFont as italianno } from "@remotion/google-fonts/Italianno";
+import { loadFont as msMadi } from "@remotion/google-fonts/MsMadi";
+import { loadFont as patrickHand } from "@remotion/google-fonts/PatrickHand";
+import { loadFont as poppins } from "@remotion/google-fonts/Poppins";
 
 const latin = { subsets: ["latin"] as ["latin"] };
 /** Font family names, shared with the page formats' titles (src/pages.ts). */
@@ -43,6 +51,15 @@ export const FONTS = {
   inter: inter("normal", { weights: ["500", "700"], ...latin }).fontFamily,
   alexBrush: alexBrush("normal", { weights: ["400"], ...latin }).fontFamily,
   bodoni: bodoni("normal", { weights: ["900"], ...latin }).fontFamily,
+  outfit: outfit("normal", { weights: ["500"], ...latin }).fontFamily,
+  tinos: tinos("normal", { weights: ["400", "700"], ...latin }).fontFamily,
+  bricolage: bricolage("normal", { weights: ["500", "600"], ...latin }).fontFamily,
+  robotoCondensed: robotoCondensed("normal", { weights: ["900"], ...latin }).fontFamily,
+  italianno: italianno("normal", { weights: ["400"], ...latin }).fontFamily,
+  msMadi: msMadi("normal", { weights: ["400"], ...latin }).fontFamily,
+  patrickHand: patrickHand("normal", { weights: ["400"], ...latin }).fontFamily,
+  poppins: poppins("normal", { weights: ["700"], ...latin }).fontFamily,
+  poppinsItalic: poppins("italic", { weights: ["700"], ...latin }).fontFamily,
 };
 const f = FONTS;
 
@@ -63,8 +80,8 @@ export type Tier = {
   tracking?: number;
   /** In place of the soft drop shadow ("none" for flat text). */
   shadow?: string;
-  /** A dark outline around each letter. */
-  stroke?: boolean;
+  /** A dark outline around each letter (true: 2px; a number: that many px). */
+  stroke?: boolean | number;
 };
 export type StyleDef = { lead: Tier; punch: Tier; align: "center" | "left"; top: string; hook: Tier };
 
@@ -132,32 +149,42 @@ export const STYLES = {
 export type Style = keyof typeof STYLES;
 
 function pageStyles() {
-  const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: `"${family}"`, weight, size, upper: false, color, ...more });
+  // Measured from each reference page (scratch specs refs-a/b/c): sizes are CSS px on the format's own canvas.
+  // A family list in quotes is used as given: a page's real font first, then the closest free one.
+  const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: family.includes('"') ? family : `"${family}"`, weight, size, upper: false, color, ...more });
   const caps = { upper: true };
   const S = (lead: Tier, punch: Tier = lead, align: "center" | "left" = "center"): StyleDef => ({ lead, punch, align, top: "60%", hook: { ...lead, color: "#141414", size: Math.min(lead.size, 60) } });
-  const glow = "0 0 22px rgba(230,255,59,0.55), 0 2px 6px rgba(0,0,0,0.6)";
+  const flat = { shadow: "none" };
+  const drop = { shadow: "2px 3px 3px rgba(0,0,0,0.6)" };
+  const soft = { shadow: "0 4px 8px rgba(0,0,0,0.6)" };
+  const times = '"Tinos", "Times New Roman"';
+  const jakarta = `"${f.jakarta}"`;
   return {
-    prediction: S(t(f.montserrat, 800, 46, "#E8F23A", caps)),
-    townhall: S(t(f.montserrat, 500, 54, "#FFFFFF", caps), t(f.playfair, 700, 58, "#F3D33B", { ...caps, tracking: 0.25 })),
-    neon: S(t(f.jakarta, 700, 46, "#FFFFFF", { titleCase: true }), t(f.jakarta, 800, 104, "#E6FF3B", { titleCase: true, shadow: glow })),
-    coach: S(t(f.anton, 400, 68, "#FFFFFF", caps), t(f.anton, 400, 84, "#FFFFFF", caps)),
-    verdict: S(t(f.playfair, 700, 62, "#F2E64A", { ...caps, squeeze: 0.7 }), t(f.playfair, 700, 78, "#F2E64A", { ...caps, squeeze: 0.7 })),
-    golden: S(t(f.montserrat, 800, 44, "#FFFFFF", caps), t(f.playfair, 700, 52, "#FFFFFF", caps)),
-    needs: S(t(f.montserrat, 800, 46, "#F5C12A", caps)),
-    duo: S(t(f.playfair, 700, 56, "#F2D64B", { ...caps, squeeze: 0.72 }), t(f.anton, 400, 96, "#FFFFFF", caps)),
-    fomo: S(t(f.playfair, 600, 46, "#E8C46A", { ...caps, squeeze: 0.75 }), t(f.playfair, 700, 54, "#E8C46A", { ...caps, squeeze: 0.75 })),
-    studio: S(t(f.playfair, 700, 46, "#F3E04D", { ...caps, squeeze: 0.72, stroke: true })),
-    film: S(t(f.playfairItalic, 500, 50, "#FFFFFF", { italic: true }), t(f.anton, 400, 120, "#E3241B", caps)),
-    whisper: S(t(f.montserrat, 800, 40, "#FFFFFF"), t(f.saint, 400, 104, "#FFFFFF")),
-    letters: S(t(f.playfair, 500, 44, "#FFFFFF", { tracking: 0.05 }), t(f.saint, 400, 92, "#FFFFFF")),
-    books: S(t(f.montserrat, 800, 58, "#FFFFFF", { ...caps, stroke: true }), t(f.montserrat, 800, 58, "#FFD21F", { ...caps, stroke: true })),
-    revenge: S(t(f.baloo, 800, 66, "#F7A21B"), t(f.baloo, 800, 66, "#FFF3DA")),
+    prediction: S(t(f.montserrat, 800, 51, "#E6ED00", { ...caps, ...drop })),
+    townhall: S(t(f.outfit, 500, 75, "#FFFFFF", { ...caps, shadow: "0 2px 4px rgba(0,0,0,0.35)" }), t(times, 700, 104, "#F5EB00", { ...caps, ...flat })),
+    neon: S(
+      t(f.bricolage, 600, 52, "#FFFFFF", { titleCase: true, tracking: -0.01, shadow: "0 2px 6px rgba(0,0,0,0.45)" }),
+      t(f.bricolage, 600, 150, "#F9FC0E", { titleCase: true, tracking: -0.02, shadow: "0 0 18px rgba(249,252,14,0.45), 0 0 40px rgba(249,252,14,0.18)" }),
+    ),
+    coach: S(t(f.bebas, 400, 97, "#FFFFFF", { ...caps, shadow: "3px 3px 2px rgba(0,0,0,0.55)" })),
+    verdict: S(t(f.playfair, 700, 110, "#FCF600", { ...caps, squeeze: 0.5, shadow: "0 2px 4px rgba(0,0,0,0.4)" }), t(f.playfair, 700, 110, "#FFFFFF", { ...caps, squeeze: 0.5, ...flat })),
+    golden: S(t(f.montserrat, 800, 47, "#FFFFFF", { ...caps, ...drop }), t(times, 700, 63, "#FFFFFF", { ...caps, shadow: "0 2px 4px rgba(0,0,0,0.5)" })),
+    needs: S(t(f.montserrat, 800, 51, "#FBB800", { ...caps, shadow: "0 2px 3px rgba(0,0,0,0.5)" })),
+    duo: S(t(f.bebas, 400, 163, "#FFFFFF", { ...caps, shadow: "0 3px 6px rgba(0,0,0,0.5)" }), t(f.playfair, 700, 132, "#FDEB00", { shadow: "0 0 16px rgba(255,170,0,0.5)" })),
+    fomo: S(t(times, 400, 64, "#F7AC00", { ...caps, squeeze: 0.8, ...flat })),
+    studio: S(t(f.playfair, 900, 54, "#F4E200", { ...caps, squeeze: 0.69, stroke: 2, shadow: "2px 2px 0 rgba(0,0,0,0.85)" })),
+    film: S(t(times, 400, 83, "#FFFDF7", { italic: true, squeeze: 0.82, ...flat }), t(`"Krisha", "${f.anton}"`, 400, 126, "#FBF30A", { ...caps, squeeze: 0.72, ...flat })),
+    whisper: S(t(f.inter, 800, 56, "#FFFFFF", { tracking: -0.04, shadow: "0 2px 6px rgba(0,0,0,0.35)" }), t(f.italianno, 400, 110, "#FFFFFF", { shadow: "0 2px 6px rgba(0,0,0,0.35)" })),
+    letters: S(t(times, 400, 70, "#FBFBFA", { tracking: 0.035, shadow: "0 1px 3px rgba(0,0,0,0.3)" }), t(f.pinyon, 400, 133, "#FFFFFF", { shadow: "0 1px 3px rgba(0,0,0,0.3)" })),
+    books: S(t(f.montserrat, 900, 75, "#FFFFFF", { ...caps, tracking: -0.02, stroke: 6, shadow: "0 4px 6px rgba(0,0,0,0.6)" })),
+    revenge: S(t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 104, "#FBA000", soft), t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 130, "#FBA000", soft)),
     cinema: S(t(f.montserrat, 800, 46, "#FFFFFF"), t(f.playfairItalic, 500, 84, "#FFFFFF", { italic: true })),
-    values: S(t(f.montserrat, 800, 38, "#F0F23C", caps), t(f.anton, 400, 150, "#F0F23C", caps)),
-    notes: S(t(f.kalam, 700, 46, "#E3F04A"), t(f.montserrat, 800, 44, "#E3F04A", { italic: true })),
-    diary: S(t(f.kalam, 400, 44, "#E6F25A"), t(f.kalam, 700, 48, "#E6F25A")),
-    drive: S(t(f.inter, 500, 40, "#FFFFFF", { shadow: "none" }), t(f.inter, 700, 40, "#FFFFFF", { shadow: "none" })),
-    mastermind: S(t(f.montserrat, 700, 38, "#FFFFFF"), t(f.montserrat, 800, 58, "#FFFFFF", { ...caps, shadow: "none" })),
+    screen: S(t(f.inter, 800, 83, "#EFE6E0", { tracking: -0.05, shadow: "0 2px 6px rgba(0,0,0,0.25)" }), t(f.playfairItalic, 500, 128, "#EFE6E0", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.25)" })),
+    values: S(t(f.patrickHand, 400, 56, "#DEDF60", flat), t(f.anton, 400, 185, "#FFF200", { ...caps, tracking: -0.03, ...flat }), "left"),
+    notes: S(t(f.kalam, 700, 53, "#EEF83A", flat)),
+    diary: S(t(f.kalam, 400, 58, "#E6EC30", flat), t(f.poppinsItalic, 700, 63, "#E6EC30", { italic: true, ...flat })),
+    drive: S(t(jakarta, 400, 58, "#B0C4A8", flat), t(jakarta, 800, 80, "#B0C4A8", { ...caps, ...flat })),
+    mastermind: S(t(jakarta, 600, 44, "#FFFFFF", { shadow: "0 2px 4px rgba(0,0,0,0.45)" }), t(jakarta, 800, 72, "#FFFFFF", { ...caps, ...flat })),
   };
 }
 
