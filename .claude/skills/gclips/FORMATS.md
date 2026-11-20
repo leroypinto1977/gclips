@@ -140,7 +140,14 @@ the band above a landscape one. Titles in two tiers show the title's `*marked*` 
 under the rest (the last two words when nothing is marked). The title-only
 formats (44, 47–50) show no captions, like their references.
 
-[formats-pages.jpg](formats-pages.jpg) shows one frame of each, numbered.
+Formats 37, 39, 40, 42, 44–50, 52–54 and 56 were restyled (November 20, 2026)
+with the team's font pairings (a primary font for lead words and titles, a
+secondary script for keywords; see `PAIR` in `remotion/styles.ts`) in the
+team's palette (#9B2D28, #FFFDF8, #C69F64, #FFFF00, #FFA500, #D97724). Their
+real font files load from `~/gclips/fonts` (Europa Grotesk SH, Clausten,
+Autography, Palisade, Priestacy, Roundhand) and the Mac's font folders (SF Pro).
+
+[formats-pages.jpg](formats-pages.jpg) shows one frame of each, numbered (before that restyle).
 
 | # | Name | Reference | Layout | Captions | Title | Grade |
 |---|---|---|---|---|---|---|
@@ -150,23 +157,23 @@ formats (44, 47–50) show no captions, like their references.
 | 34 | coach | figuringout.co Df1heposkRb | landscape | Bebas Neue caps with a hard drop shadow, cut in | claim, Bebas Neue caps in the band above | none |
 | 35 | verdict | figuringout.co DfzvDyfMi7A | whole shot, low on black | condensed Didone caps (Playfair squeezed) yellow; keywords white on a red box that wipes in | warning, Anton red above | none |
 | 36 | golden | figuringout.co DfzoDLCxDw4 | rounded photo band | Montserrat 800 caps; keyword lines typed in Times Bold (Tinos) beside the speaker | question, Bebas Neue lime above | none |
-| 37 | needs | figuringout.co DfrzlsdsMqN | taller photo band | Montserrat 800 caps gold, cut in | number, Roboto Condensed 900, two tight lines above | none |
+| 37 | needs | figuringout.co DfrzlsdsMqN | taller photo band | Poppins 700 caps orange (team pairing), keywords Roundhand yellow, cut in | number, Roboto Condensed 900, two tight lines above | none |
 | 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | Bebas Neue big white caps, keywords lowercase Playfair yellow with an orange glow | warning, Bebas Neue caps over Playfair yellow, in the band above | none |
-| 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | Times (Tinos) caps squeezed, orange-gold | claim, Montserrat 800 on a white bar, keywords red | none |
-| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | condensed Didone caps (Playfair 900 squeezed) yellow, outlined, 1–3 words cut in | callout, Playfair 900 caps white over yellow, outlined, in the band above | none |
+| 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | Europa Grotesk SH caps orange, keywords Autography yellow, cut in | claim, Europa caps on a cream bar, keywords Autography in palette red | none |
+| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | SF Pro caps cream in the band below the picture, keywords Palisade orange, 1–3 words cut in | callout, SF Pro caps over Palisade yellow, in the band above | none |
 | 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | Times Italic lead over Krisha caps (Anton stand-in) yellow; lines with no keyword in Noteworthy; typed on, left of the speaker | question, Times Italic over Krisha (Anton) caps yellow, in the band above | warm |
-| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 tight, keywords in Italianno script, word by word | claim, Inter 800 over Italianno script, top | none |
+| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 cream, keywords Priestacy tan, word by word | claim, Inter 800 over Priestacy tan, top | none |
 | 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | Times (Tinos) subtitles, keywords in Pinyon Script, line fades in | warning, Times (Tinos) over Pinyon Script, top | none |
-| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Autography script (Mrs Saint Delafield stand-in) over Anton caps in copper, bottom right | sepia |
-| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Montserrat 900 caps, thick outline, two rows; the phrase being said takes the block's colour (ten in turn) and grows | number, Montserrat 900 caps outlined, white over yellow, top | none |
-| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Berlin Sans FB Demi (Baloo 2 stand-in), row 1 orange, row 2 cream, keywords orange and bigger | callout, Berlin Sans (Baloo 2) cream over orange, top | none |
-| 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, Poppins 500 caps with Playfair Italic keywords, above | none |
-| 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, Poppins over big red Playfair caps fitted to one line | mono |
-| 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, Inter 900 caps over Italianno script yellow, on the picture | moody |
-| 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, Ms Madi signature script over Inter 900 caps, amber | mono |
+| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Clausten cream over Autography tan, bottom right | sepia |
+| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Europa Grotesk SH caps outlined, two rows; keywords Roundhand; two colours only, the phrase being said turns yellow and grows | number, Europa caps over Roundhand yellow, top | none |
+| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Poppins, smaller, row 1 orange, row 2 cream, keywords Palisade yellow | callout, Poppins cream over Palisade orange, top | none |
+| 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, Poppins caps cream with Autography tan keywords, above | none |
+| 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, Inter over big Palisade orange, fitted to one line | mono |
+| 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, Inter 900 caps over Roundhand yellow, on the picture | moody |
+| 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, Priestacy cream over Europa Grotesk SH caps orange | mono |
 | 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | Inter 800 cream, keywords Playfair Italic on their own row, cut in | question, Inter 800 over Playfair Italic, top | none |
-| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | Patrick Hand typed on, upper left; keywords huge Anton yellow | warning, Patrick Hand over Anton caps yellow, in the band above | none |
-| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Kalam 700 yellow subtitles, no keywords | claim, Kalam 700 white over yellow, top | none |
-| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Kalam 400 yellow subtitles, keywords Poppins bold italic | question, Kalam over Poppins bold italic yellow, top | none |
+| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | SF Pro cream typed on, centred; keywords Autography yellow | warning, SF Pro over Autography orange, in the band above | none |
+| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Clausten yellow subtitles, keywords Priestacy cream | claim, Clausten cream over Priestacy yellow, top | none |
+| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Clausten cream subtitles, keywords Roundhand burnt orange | question, Clausten over Roundhand burnt orange, top | none |
 | 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red, in the band above the card | none |
-| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | Plus Jakarta Sans word by word; keywords caps on a fixed red box that wipes in | number, Plus Jakarta Sans over its caps, top | none |
+| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | SF Pro word by word; keywords Priestacy on a fixed palette-red box that wipes in | number, SF Pro over Priestacy tan, top | none |

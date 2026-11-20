@@ -21,8 +21,8 @@ const USAGE = `usage:
       read <out>/<id>/picks.json, rank, render the top N as 1080×1920 Reels
   autoclip reframe <video-id> [--out DIR] [--reels LIST]
       re-frame cut reels (faces, main speaker, crops) without changing the edit
-  autoclip captions <video-id> [--out DIR]
-      transcribe each reel in Tamil, write <out>/<id>/captions.md for Claude to caption
+  autoclip captions <video-id> [--out DIR] [--lang CODE]
+      transcribe each reel (Tamil unless --lang), write <out>/<id>/captions.md for Claude to caption
   autoclip render <video-id> [--out DIR] [--formats LIST] [--reels LIST]
       preview + export in one go: finished reels → <out>/<id>/final/
       (with --formats, every reel in every format → <out>/<id>/final/F03-headline/<reel>.mp4)
@@ -136,7 +136,7 @@ try {
     const candidates = await readJson<Candidate[]>(join(dir, "candidates.json"));
     if (cmd === "captions") {
       const source = await readJson<Source>(join(dir, "source.json"));
-      const brief = await captionBrief(source, candidates, await readJson<Word[]>(join(dir, "words.json")), log);
+      const brief = await captionBrief(source, candidates, await readJson<Word[]>(join(dir, "words.json")), log, values.lang);
       await writeFile(join(dir, "captions.md"), brief);
       console.log(`captions brief: ${join(dir, "captions.md")}`);
     } else {

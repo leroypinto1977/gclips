@@ -4,7 +4,8 @@
  * story graphics and music are HTML layers over it, so the user can watch and
  * tweak them in the HyperFrames preview, then `export` renders the result.
  */
-import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { basename, dirname, extname, join } from "node:path";
 import { getInfo as anton } from "@remotion/google-fonts/Anton";
 import { getInfo as archivoBlack } from "@remotion/google-fonts/ArchivoBlack";
@@ -50,7 +51,21 @@ const NPX = join(dirname(process.execPath), "npx");
 type FontInfo = { fontFamily: string; fonts: Record<string, Record<string, Record<string, string>>> };
 const GOOGLE: Record<string, () => FontInfo> = Object.fromEntries([anton, archivoBlack, bebas, fraunces, lobster, montserrat, saint, playfair, unbounded, jakarta, kalam, baloo, pinyon, oswald, inter, alexBrush, bodoni, outfit, tinos, bricolage, robotoCondensed, italianno, msMadi, patrickHand, poppins].map((g) => [g().fontFamily, g as () => FontInfo]));
 const GAP = 0.26;
-/** The style's fonts as @font-face rules: Google stand-ins downloaded into the project, the team's own fonts by local name. */
+/** Where the team's own font files live: their fonts folder first, then the Mac's. */
+const FONT_DIRS = [process.env.AUTOCLIP_FONTS ?? join(homedir(), "gclips", "fonts"), join(homedir(), "Library", "Fonts"), "/Library/Fonts"];
+const SF_WEIGHTS: Record<number, string> = { 100: "Thin", 200: "Ultralight", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Heavy", 900: "Black" };
+/** A team font's file for this weight and style, by the names its files go by; undefined when not on this Mac. */
+async function teamFontFile(name: string, weight: number, italic: boolean): Promise<string | undefined> {
+  const w = SF_WEIGHTS[Math.round(weight / 100) * 100] ?? "Regular";
+  const names = /^SF Pro/.test(name) ? [`SF-Pro-Display-${w}${italic ? "Italic" : ""}.otf`]
+    : /^Europa Grotesk SH/.test(name) ? ["europa-grotesk-sh-bold.otf"]
+    : name === "Roundhand" ? [weight >= 600 ? "Roundhand-Bold.ttf" : "Roundhand-Regular.ttf", "Roundhand Bold.ttf", "Roundhand Regular.ttf"]
+    : [".otf", ".ttf"].flatMap((ext) => [name + ext, name.replace(/ /g, "-") + ext]);
+  for (const d of FONT_DIRS) for (const f of names) if (await exists(join(d, f))) return join(d, f);
+  return undefined;
+}
+
+/** The style's fonts as @font-face rules, each file copied into the project: Google fonts downloaded, the team's own from its fonts folder. */
 async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
   const rules = new Set<string>();
   for (const tier of tiers) {
@@ -59,7 +74,12 @@ async function fontFaces(tiers: Tier[], dir: string): Promise<string> {
       if (/^(serif|sans-serif|Times)$/.test(name)) continue;
       const info = GOOGLE[name]?.();
       if (!info) {
-        rules.add(`@font-face { font-family: "${name}"; font-style: ${style}; font-weight: ${tier.weight}; src: local("${name}"); }`);
+        const file = await teamFontFile(name, tier.weight, !!tier.italic);
+        if (file) {
+          const copy = `${name.replace(/\W/g, "")}-${basename(file).replace(/[^\w.-]/g, "")}`;
+          await copyFile(file, join(dir, "assets", "fonts", copy));
+          rules.add(`@font-face { font-family: "${name}"; font-style: ${style}; font-weight: ${tier.weight}; src: url("assets/fonts/${copy}"); }`);
+        } else rules.add(`@font-face { font-family: "${name}"; font-style: ${style}; font-weight: ${tier.weight}; src: local("${name}"); }`);
         continue;
       }
       const weights = info.fonts[style] ?? info.fonts.normal;
@@ -192,7 +212,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
     const pos = x === undefined ? "" : left ? ` padding-left: ${x}px;` : ` left: ${x - W / 2}px;`;
     // A block centred off the middle fits within twice its distance to the nearer edge, so it never runs off the canvas.
     const max = x === undefined ? maxW : Math.min(maxW, left ? W - x - 60 : 2 * Math.min(x, W - x) - 80);
-    return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(shown, i), duration) - l.start)}" data-track-index="3"${max < maxW ? ` data-max="${max}"` : ""} style="top: ${top}px;${pos}">${html}</div>`;
+    return `<div id="cap-${i}" class="clip caption${cap?.band ? " band" : ""}" data-start="${n(l.start)}" data-duration="${n(Math.min(until(shown, i), duration) - l.start)}" data-track-index="3"${max < maxW ? ` data-max="${max}"` : ""} style="top: ${top}px;${pos}">${html}</div>`;
   });
 
   // The title's words in runs: its `*marked*` closing run apart from the rest.
@@ -398,6 +418,12 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
     const folder = basename(dirname(dir));
     const out = /^F\d\d-/.test(folder) ? join(finalDir, folder, `${basename(dir)}.mp4`) : join(finalDir, `${basename(dir)}.mp4`);
     await mkdir(dirname(out), { recursive: true });
+    // Already exported since the project last changed: a re-run after a failure picks up where it stopped.
+    if (await stat(out).then((o) => stat(index).then((i) => o.mtimeMs > i.mtimeMs), () => false)) {
+      log(`already exported ${basename(dir)}`);
+      files.push(out);
+      continue;
+    }
     log(`exporting ${basename(dir)}`);
     if (tag) await writeFile(index, html.replace(tag, tag.replace("<audio", '<audio data-hidden="true"')));
     try {

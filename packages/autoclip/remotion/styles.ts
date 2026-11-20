@@ -85,6 +85,18 @@ export type Tier = {
 };
 export type StyleDef = { lead: Tier; punch: Tier; align: "center" | "left"; top: string; hook: Tier };
 
+/**
+ * The team's font pairings (November 2026): a primary font for lead words, titles and statements, a
+ * secondary script for keywords and emotional phrases; never two secondaries in one design. The real
+ * files load from the team's fonts folder (hyperframes.ts), Poppins and Inter from Google Fonts.
+ */
+export const PAIR = {
+  europa: '"Europa Grotesk SH"', sf: '"SF Pro"', clausten: '"Clausten"', poppins: '"Poppins"', inter: '"Inter"',
+  autography: '"Autography"', palisade: '"Palisade"', priestacy: '"Priestacy"', roundhand: '"Roundhand"',
+} as const;
+/** The team's palette for text and boxes. */
+export const PALETTE = { red: "#9B2D28", cream: "#FFFDF8", tan: "#C69F64", yellow: "#FFFF00", orange: "#FFA500", burnt: "#D97724" } as const;
+
 export const STYLES = {
   // The clipping reels' quiet look: small lowercase sans, the word that matters large in an italic serif.
   minimal: {
@@ -159,6 +171,8 @@ function pageStyles() {
   const soft = { shadow: "0 4px 8px rgba(0,0,0,0.6)" };
   const times = '"Tinos", "Times New Roman"';
   const jakarta = `"${f.jakarta}"`;
+  const P = PAIR, C = PALETTE;
+  const shade = { shadow: "0 2px 8px rgba(0,0,0,0.55)" };
   return {
     prediction: S(t(f.montserrat, 800, 51, "#E6ED00", { ...caps, ...drop })),
     townhall: S(t(f.outfit, 500, 75, "#FFFFFF", { ...caps, shadow: "0 2px 4px rgba(0,0,0,0.35)" }), t(times, 700, 104, "#F5EB00", { ...caps, ...flat })),
@@ -169,22 +183,32 @@ function pageStyles() {
     coach: S(t(f.bebas, 400, 97, "#FFFFFF", { ...caps, shadow: "3px 3px 2px rgba(0,0,0,0.55)" })),
     verdict: S(t(f.playfair, 700, 110, "#FCF600", { ...caps, squeeze: 0.5, shadow: "0 2px 4px rgba(0,0,0,0.4)" }), t(f.playfair, 700, 110, "#FFFFFF", { ...caps, squeeze: 0.5, ...flat })),
     golden: S(t(f.montserrat, 800, 47, "#FFFFFF", { ...caps, ...drop }), t(times, 700, 63, "#FFFFFF", { ...caps, shadow: "0 2px 4px rgba(0,0,0,0.5)" })),
-    needs: S(t(f.montserrat, 800, 51, "#FBB800", { ...caps, shadow: "0 2px 3px rgba(0,0,0,0.5)" })),
+    // 37: Poppins subtitles, keywords in Roundhand (the team's pairing).
+    needs: S(t(P.poppins, 700, 50, C.orange, { ...caps, ...drop }), t(P.roundhand, 700, 86, C.yellow, drop)),
     duo: S(t(f.bebas, 400, 163, "#FFFFFF", { ...caps, shadow: "0 3px 6px rgba(0,0,0,0.5)" }), t(f.playfair, 700, 132, "#FDEB00", { shadow: "0 0 16px rgba(255,170,0,0.5)" })),
-    fomo: S(t(times, 400, 64, "#F7AC00", { ...caps, squeeze: 0.8, ...flat })),
-    studio: S(t(f.playfair, 900, 54, "#F4E200", { ...caps, squeeze: 0.69, stroke: 2, shadow: "2px 2px 0 rgba(0,0,0,0.85)" })),
+    // 39: Europa Grotesk caps, keywords in Autography.
+    fomo: S(t(P.europa, 700, 54, C.orange, { ...caps, ...shade }), t(P.autography, 400, 112, C.yellow, shade)),
+    // 40: SF Pro caps under the picture, keywords in Palisade (sizes on the 1920-wide canvas).
+    studio: S(t(P.sf, 700, 78, C.cream, { ...caps, ...shade }), t(P.palisade, 400, 150, C.orange, shade)),
     film: S(t(times, 400, 83, "#FFFDF7", { italic: true, squeeze: 0.82, ...flat }), t(`"Krisha", "${f.anton}"`, 400, 126, "#FBF30A", { ...caps, squeeze: 0.72, ...flat })),
-    whisper: S(t(f.inter, 800, 56, "#FFFFFF", { tracking: -0.04, shadow: "0 2px 6px rgba(0,0,0,0.35)" }), t(f.italianno, 400, 110, "#FFFFFF", { shadow: "0 2px 6px rgba(0,0,0,0.35)" })),
+    // 42: Inter, keywords in Priestacy.
+    whisper: S(t(P.inter, 800, 56, C.cream, { tracking: -0.03, ...shade }), t(P.priestacy, 400, 120, C.tan, shade)),
     letters: S(t(times, 400, 70, "#FBFBFA", { tracking: 0.035, shadow: "0 1px 3px rgba(0,0,0,0.3)" }), t(f.pinyon, 400, 133, "#FFFFFF", { shadow: "0 1px 3px rgba(0,0,0,0.3)" })),
-    books: S(t(f.montserrat, 900, 75, "#FFFFFF", { ...caps, tracking: -0.02, stroke: 6, shadow: "0 4px 6px rgba(0,0,0,0.6)" })),
-    revenge: S(t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 104, "#FBA000", soft), t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 130, "#FBA000", soft)),
+    // 45: Europa Grotesk caps, outlined; keywords in Roundhand; two colours only (cream, yellow).
+    books: S(t(P.europa, 700, 64, C.cream, { ...caps, stroke: 4, shadow: "0 4px 6px rgba(0,0,0,0.6)" }), t(P.roundhand, 700, 100, C.yellow, { shadow: "0 4px 6px rgba(0,0,0,0.6)" })),
+    // 46: Poppins, smaller, keywords in Palisade.
+    revenge: S(t(P.poppins, 600, 54, C.cream, soft), t(P.palisade, 400, 96, C.yellow, soft)),
     cinema: S(t(f.montserrat, 800, 46, "#FFFFFF"), t(f.playfairItalic, 500, 84, "#FFFFFF", { italic: true })),
     screen: S(t(f.inter, 800, 83, "#EFE6E0", { tracking: -0.05, shadow: "0 2px 6px rgba(0,0,0,0.25)" }), t(f.playfairItalic, 500, 128, "#EFE6E0", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.25)" })),
-    values: S(t(f.patrickHand, 400, 56, "#DEDF60", flat), t(f.anton, 400, 185, "#FFF200", { ...caps, tracking: -0.03, ...flat }), "left"),
-    notes: S(t(f.kalam, 700, 53, "#EEF83A", flat)),
-    diary: S(t(f.kalam, 400, 58, "#E6EC30", flat), t(f.poppinsItalic, 700, 63, "#E6EC30", { italic: true, ...flat })),
+    // 52: SF Pro, centred, keywords in Autography.
+    values: S(t(P.sf, 600, 60, C.cream, shade), t(P.autography, 400, 150, C.yellow, shade)),
+    // 53: Clausten in yellow, keywords in Priestacy.
+    notes: S(t(P.clausten, 400, 58, C.yellow, shade), t(P.priestacy, 400, 112, C.cream, shade)),
+    // 54: Clausten, keywords in Roundhand.
+    diary: S(t(P.clausten, 400, 58, C.cream, shade), t(P.roundhand, 700, 92, C.burnt, shade)),
     drive: S(t(jakarta, 400, 58, "#B0C4A8", flat), t(jakarta, 800, 80, "#B0C4A8", { ...caps, ...flat })),
-    mastermind: S(t(jakarta, 600, 44, "#FFFFFF", { shadow: "0 2px 4px rgba(0,0,0,0.45)" }), t(jakarta, 800, 72, "#FFFFFF", { ...caps, ...flat })),
+    // 56: SF Pro word by word; keywords in Priestacy on the palette's red box.
+    mastermind: S(t(P.sf, 600, 48, C.cream, shade), t(P.priestacy, 400, 104, C.cream, flat)),
   };
 }
 

@@ -92,6 +92,11 @@ that path.
 
 ## Setup
 
+The team's own fonts (Europa Grotesk SH, Clausten, Autography, Palisade,
+Priestacy, Roundhand) go in `~/gclips/fonts` (or `$AUTOCLIP_FONTS`); SF Pro in
+the Mac's font folders. Each reel's project copies the files it uses. They are
+not in the repo (their licences do not allow redistribution).
+
 Needs `yt-dlp`, `ffmpeg`, `whisper-cli` and `python3` on PATH (`brew install
 yt-dlp ffmpeg whisper-cpp`; the installer does this). If one is missing, or
 `~/.gclips` is not there, tell the user to run the installer:

@@ -28,7 +28,7 @@ const STYLE_NOTES: Partial<Record<Style, string>> = {
 export const stem = (c: Candidate) => c.cutFile!.replace(/\.mp4$/, "");
 
 /** Tamil chunks for every rendered reel, cached beside it, plus one brief for Claude to caption them all from. */
-export async function captionBrief(source: Source, candidates: Candidate[], words: Word[], log: (line: string) => void): Promise<string> {
+export async function captionBrief(source: Source, candidates: Candidate[], words: Word[], log: (line: string) => void, lang = "ta"): Promise<string> {
   const rubric = await readFile(join(import.meta.dirname, "..", "prompts", "english.md"), "utf8");
   const bank = await loadBank();
   const parts = [
@@ -41,11 +41,11 @@ export async function captionBrief(source: Source, candidates: Candidate[], word
     if (!c.cutFile) throw new Error("run `cut` without --no-cut first");
     const plan = await readJson<Plan>(`${stem(c)}.json`);
     const chunks = await cached<Chunk[]>(`${stem(c)}.chunks.json`, async () => {
-      log(`transcribing #${c.rank} in Tamil`);
+      log(`transcribing #${c.rank} (${lang})`);
       // Transcribe the edit itself, so chunk times are reel times with the dead air already gone.
       const len = plan.segments.at(-1)?.end ?? 0;
       const spans = speechChunks(await silences(c.cutFile!, 0, len, 0.15), len);
-      const tamil = await tamilChunks(c.cutFile!, 0, spans, `${stem(c)}.chunks`, log);
+      const tamil = await tamilChunks(c.cutFile!, 0, spans, `${stem(c)}.chunks`, log, lang);
       return spans.map(([start, end], i) => {
         // The English track is in source time: map the chunk back through the edit to find its words.
         const src = sourceRanges(plan.segments, start, end).map(([a, b]) => [plan.in + a - 0.2, plan.in + b + 0.2]);
@@ -152,7 +152,7 @@ export async function clipMusic(c: Candidate, bgm: number | number[], energy: (t
 export async function warnStandIns(styles: Style[], log: (line: string) => void) {
   const { homedir } = await import("node:os");
   const { readdir } = await import("node:fs/promises");
-  const dirs = [join(homedir(), "Library", "Fonts"), "/Library/Fonts", "/System/Library/Fonts", "/System/Library/Fonts/Supplemental"];
+  const dirs = [process.env.AUTOCLIP_FONTS ?? join(homedir(), "gclips", "fonts"), join(homedir(), "Library", "Fonts"), "/Library/Fonts", "/System/Library/Fonts", "/System/Library/Fonts/Supplemental"];
   const files = (await Promise.all(dirs.map((dir) => readdir(dir).catch(() => [] as string[])))).flat().map((f) => f.toLowerCase().replace(/[^a-z0-9]/g, ""));
   const missing = new Set<string>();
   for (const style of styles) {

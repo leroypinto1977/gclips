@@ -49,7 +49,7 @@ export const unloop = (text: string) => text.replace(new RegExp(`${LOOP.source}.
  * are retried without the prompt, and a second loop is cut back to its first
  * repetition (losing its word timings, which then fall back to proportional).
  */
-export async function tamilChunks(audioFile: string, clipIn: number, spans: [number, number][], dir: string, log: (line: string) => void): Promise<{ text: string; words: TimedWord[] }[]> {
+export async function tamilChunks(audioFile: string, clipIn: number, spans: [number, number][], dir: string, log: (line: string) => void, lang = "ta"): Promise<{ text: string; words: TimedWord[] }[]> {
   await mkdir(dir, { recursive: true });
   const model = await fetchOnce(MODEL_URL, join(homedir(), ".cache", "autoclip", MODEL_NAME), log, "Whisper large-v3 model for Tamil (~1.1 GB)");
   const files = spans.map((_, i) => join(dir, `${String(i).padStart(2, "0")}.wav`));
@@ -60,7 +60,8 @@ export async function tamilChunks(audioFile: string, clipIn: number, spans: [num
     if (!which.length) return;
     await run("whisper-cli", [
       "-m", model, ...which.flatMap((i) => ["-f", files[i]]),
-      "-l", "ta", "-mc", "0", "-et", "2.8", "-ml", "1", "-sow", "-oj", "-np", ...(prompt ? ["--prompt", MIXED] : []),
+      // The mixed-speech prompt is Tamil; another language (`captions --lang te`) runs without it.
+      "-l", lang, "-mc", "0", "-et", "2.8", "-ml", "1", "-sow", "-oj", "-np", ...(prompt && lang === "ta" ? ["--prompt", MIXED] : []),
     ]);
   };
   const read = async (i: number) => {
