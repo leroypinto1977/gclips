@@ -128,8 +128,8 @@ export const PAGES: Record<number, FormatDef> = {
     title: above(t(f.bebas, 400, 124, "#FFFFFF", { ...caps, shadow: "0 3px 6px rgba(0,0,0,0.5)" }), t(f.playfair, 700, 118, "#FDEB00", { shadow: "0 0 16px rgba(255,170,0,0.5)" }), 900, 1720),
   }),
   39: P("fomo", "crop", "fomo", "none", "claim", 2, {
-    captions: { y: 1270, inline: true, reveal: "cut" },
-    title: { lead: t(F.europa, 700, 46, "#141414", caps), punch: t(F.autography, 400, 84, C.red), stack: false, y: 1395, align: "center", box: C.cream, maxW: 963, fit: true },
+    captions: { y: 1110, inline: true, reveal: "cut" },
+    title: { lead: t(F.europa, 700, 46, "#141414", caps), punch: t(F.autography, 400, 104, C.red), stack: false, y: 1395, align: "center", box: C.cream, maxW: 963, fit: true },
   }),
   // Subtitles in the reel's band below the picture, where nothing covers them.
   40: P("studio", "wide", "studio", "none", "callout", 0, {
@@ -150,7 +150,7 @@ export const PAGES: Record<number, FormatDef> = {
   }),
   44: P("reflect", "wide", "coach", "sepia", "question", 1, {
     captions: "none",
-    title: { lead: t(F.clausten, 400, 96, C.cream, shade), punch: t(F.autography, 400, 180, C.tan, shade), stack: true, y: 856, align: "right", margin: 120 },
+    title: { lead: t(F.clausten, 400, 96, C.cream, shade), punch: t(F.autography, 400, 220, C.yellow, shade), stack: true, y: 840, align: "right", margin: 120 },
   }),
   // Two colours only: cream, and yellow for the keywords and the phrase being said.
   45: P("books", "crop", "books", "none", "number", 2, {
@@ -164,7 +164,7 @@ export const PAGES: Record<number, FormatDef> = {
   47: P("verse", "framed", "cinema", "none", "claim", 1, {
     box: box(0, 376, 1080, 1340),
     captions: "none",
-    title: { lead: t(F.poppins, 600, 44, C.cream, caps), punch: t(F.autography, 400, 96, C.tan), stack: false, y: 330, align: "center", maxW: 1000, lh: 1.15 },
+    title: { lead: t(F.poppins, 600, 46, C.cream, caps), punch: t(F.autography, 400, 150, C.tan), stack: false, y: 310, align: "center", maxW: 1000, lh: 1.05 },
   }),
   48: P("signs", "square", "cinema", "mono", "number", 2, {
     box: box(0, 513, 1080, 1080),
@@ -178,14 +178,15 @@ export const PAGES: Record<number, FormatDef> = {
   }),
   50: P("grow", "crop", "cinema", "mono", "warning", 1, {
     captions: "none",
-    title: { lead: t(F.priestacy, 400, 140, C.cream, flat), punch: t(F.europa, 700, 120, C.orange, { ...caps, ...flat }), stack: true, y: 1442, align: "center", maxW: 1000, fit: true },
+    title: { lead: t(F.priestacy, 400, 140, C.cream, flat), punch: t(F.europa, 700, 120, C.orange, { ...caps, ...flat }), stack: true, y: 1430, align: "center", maxW: 1000, fit: true, lh: 1.3 },
   }),
   51: P("screen", "crop", "screen", "none", "question", 2, {
     captions: { y: 1100, reveal: "cut" },
     title: top(t(f.inter, 800, 58, "#EFE6E0", { tracking: -0.05, shadow: "0 2px 6px rgba(0,0,0,0.45)" }), t(f.playfairItalic, 500, 100, "#EFE6E0", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.45)" })),
   }),
+  // Centred, in the reel's band below the picture, clear of the speaker's face.
   52: P("values", "classic", "values", "none", "warning", 0, {
-    captions: { y: 300, reveal: "type" },
+    captions: { y: 1880, reveal: "type", band: true },
     title: above(t(F.sf, 700, 76, C.cream, shade), t(F.autography, 400, 150, C.orange, shade), 540, 1300),
   }),
   53: P("notes", "crop", "notes", "none", "claim", 1, {

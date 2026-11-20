@@ -187,7 +187,7 @@ function pageStyles() {
     needs: S(t(P.poppins, 700, 50, C.orange, { ...caps, ...drop }), t(P.roundhand, 700, 86, C.yellow, drop)),
     duo: S(t(f.bebas, 400, 163, "#FFFFFF", { ...caps, shadow: "0 3px 6px rgba(0,0,0,0.5)" }), t(f.playfair, 700, 132, "#FDEB00", { shadow: "0 0 16px rgba(255,170,0,0.5)" })),
     // 39: Europa Grotesk caps, keywords in Autography.
-    fomo: S(t(P.europa, 700, 54, C.orange, { ...caps, ...shade }), t(P.autography, 400, 112, C.yellow, shade)),
+    fomo: S(t(P.europa, 700, 54, C.orange, { ...caps, ...shade }), t(P.autography, 400, 140, C.yellow, shade)),
     // 40: SF Pro caps under the picture, keywords in Palisade (sizes on the 1920-wide canvas).
     studio: S(t(P.sf, 700, 78, C.cream, { ...caps, ...shade }), t(P.palisade, 400, 150, C.orange, shade)),
     film: S(t(times, 400, 83, "#FFFDF7", { italic: true, squeeze: 0.82, ...flat }), t(`"Krisha", "${f.anton}"`, 400, 126, "#FBF30A", { ...caps, squeeze: 0.72, ...flat })),
@@ -201,7 +201,7 @@ function pageStyles() {
     cinema: S(t(f.montserrat, 800, 46, "#FFFFFF"), t(f.playfairItalic, 500, 84, "#FFFFFF", { italic: true })),
     screen: S(t(f.inter, 800, 83, "#EFE6E0", { tracking: -0.05, shadow: "0 2px 6px rgba(0,0,0,0.25)" }), t(f.playfairItalic, 500, 128, "#EFE6E0", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.25)" })),
     // 52: SF Pro, centred, keywords in Autography.
-    values: S(t(P.sf, 600, 60, C.cream, shade), t(P.autography, 400, 150, C.yellow, shade)),
+    values: S(t(P.sf, 600, 64, C.cream, shade), t(P.autography, 400, 180, C.yellow, shade)),
     // 53: Clausten in yellow, keywords in Priestacy.
     notes: S(t(P.clausten, 400, 58, C.yellow, shade), t(P.priestacy, 400, 112, C.cream, shade)),
     // 54: Clausten, keywords in Roundhand.

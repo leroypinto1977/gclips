@@ -164,7 +164,7 @@ Autography, Palisade, Priestacy, Roundhand) and the Mac's font folders (SF Pro).
 | 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | Times Italic lead over Krisha caps (Anton stand-in) yellow; lines with no keyword in Noteworthy; typed on, left of the speaker | question, Times Italic over Krisha (Anton) caps yellow, in the band above | warm |
 | 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 cream, keywords Priestacy tan, word by word | claim, Inter 800 over Priestacy tan, top | none |
 | 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | Times (Tinos) subtitles, keywords in Pinyon Script, line fades in | warning, Times (Tinos) over Pinyon Script, top | none |
-| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Clausten cream over Autography tan, bottom right | sepia |
+| 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Clausten cream over Autography yellow, bottom right | sepia |
 | 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Europa Grotesk SH caps outlined, two rows; keywords Roundhand; two colours only, the phrase being said turns yellow and grows | number, Europa caps over Roundhand yellow, top | none |
 | 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Poppins, smaller, row 1 orange, row 2 cream, keywords Palisade yellow | callout, Poppins cream over Palisade orange, top | none |
 | 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, Poppins caps cream with Autography tan keywords, above | none |
@@ -172,7 +172,7 @@ Autography, Palisade, Priestacy, Roundhand) and the Mac's font folders (SF Pro).
 | 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, Inter 900 caps over Roundhand yellow, on the picture | moody |
 | 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, Priestacy cream over Europa Grotesk SH caps orange | mono |
 | 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | Inter 800 cream, keywords Playfair Italic on their own row, cut in | question, Inter 800 over Playfair Italic, top | none |
-| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | SF Pro cream typed on, centred; keywords Autography yellow | warning, SF Pro over Autography orange, in the band above | none |
+| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | SF Pro cream typed on, centred in the band below the picture; keywords Autography yellow | warning, SF Pro over Autography orange, in the band above | none |
 | 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Clausten yellow subtitles, keywords Priestacy cream | claim, Clausten cream over Priestacy yellow, top | none |
 | 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Clausten cream subtitles, keywords Roundhand burnt orange | question, Clausten over Roundhand burnt orange, top | none |
 | 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red, in the band above the card | none |
