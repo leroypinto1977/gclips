@@ -73,7 +73,9 @@ export async function reelProps(c: Candidate, format?: number) {
   if (!(await exists(path))) throw new Error(`no ${path}; caption the clip from captions.md first`);
   const parsed = Captions.safeParse(await readJson(path));
   if (!parsed.success) throw new Error(`${path} is malformed: ${parsed.error.message}`);
-  const data = format ? applyFormat(parsed.data, format) : parsed.data;
+  // Every reel carries a title; outside the page formats, the clip's claim wording (or the nearest it has).
+  const base = parsed.data;
+  const data = format ? applyFormat(base, format) : { ...base, title: base.title || (["claim", "question", "warning", "callout", "number"] as const).map((a) => base.titles[a]).find(Boolean) || "" };
   const chunk = (i: number) => {
     const k = chunks[i];
     if (!k) throw new Error(`${path}: no chunk ${i}`);

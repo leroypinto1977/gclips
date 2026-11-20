@@ -10,8 +10,9 @@ export type Box = { left: number; top: number; width: number; height: number; ra
 /**
  * The size a format is designed at. Most are 1080×1920; a few page formats are
  * laid out landscape as their reference pages are: wide (16:9, or a rounded
- * card on a colour) and classic (4:3). Export centres those, whole, in a
- * 1080×1920 reel (toReel in hyperframes.ts), so every reel posts vertical.
+ * card on a colour) and classic (4:3). The preview draws those, whole, in the
+ * middle of a 9:16 canvas with the title in the band above, and export scales
+ * it to a 1080×1920 reel (toReel in hyperframes.ts), so every reel posts vertical.
  */
 export function canvas(frame: Frame): { w: number; h: number } {
   if (frame === "wide" || frame === "inset") return { w: 1920, h: 1080 };

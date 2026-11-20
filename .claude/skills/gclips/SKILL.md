@@ -152,7 +152,7 @@ once. Every stage caches in the work folder, so a re-run skips finished stages.
    `kinetic` by default), `bgm` and `energy` (per BGM_BANK.md; one track per
    clip), `graphics` and `accent` from MOTION_BANK (matched to the story's beats,
    varied across the video's reels; heed any "variety:" warning at render),
-   `titles` as hook headlines in each angle (never a line the speaker says) and two `bgmAlts` (per FORMATS.md; always, so any reel can be
+   `titles`: a 5–8 word line that sums up the reel, worded in each angle (never a line the speaker says; every reel shows one) and two `bgmAlts` (per FORMATS.md; always, so any reel can be
    rendered in page formats later without captioning again), and the English lines (translated where Tamil is spoken) with `*punch*` on the attention triggers,
    ` / ` every one to three words, and `at` pointing each phrase at the first Tamil
    word of the stretch it translates so it appears when it is said. Follow the

@@ -14,8 +14,10 @@ format 8. The edit, the words and their timing never change. The format sets:
   reference pages, in free Google fonts matched to them.
 - **Colour grade:** none, black and white, warm, cool, moody or sepia.
 - **Accent colour:** for the motion graphics, the progress bar and title pills.
-- **Title:** which hook the page's headline uses (question, claim, number,
-  callout, warning, or no title), and how it is drawn (plain, white box, accent pill).
+- **Title:** every format shows one for the whole reel: a 5–8 word line that
+  sums up the reel. The format picks which of its five wordings (question,
+  claim, number, callout, warning) and how it is drawn (plain, white box, accent
+  pill, or the page's own fonts).
 - **Keywords:** in the style's own colour or in the accent.
 - **Graphics:** how many of the clip's graphics it keeps (none, the first one,
   or all).
@@ -42,17 +44,19 @@ posts of one clip out across pages, not all in the same hour.
 Run the normal workflow (prep, score, cut, captions). In each clip's
 captions.json, also write:
 
-- **`titles`**: the clip's headline in each hook. A headline stops the scroll:
-  it opens a gap the clip closes or pokes a nerve the viewer has, and is never
-  a line the speaker says. English, six to nine words, true to the clip, no
-  numbers or names it does not give, no "comment / tag / share" bait:
-  - `question`: a curiosity gap, e.g. "Why rich dads are never home"
-  - `claim`: contrarian, arguable, e.g. "Your kids don't need your money"
-  - `number`: leads with a number the speaker says, e.g. "His daughter paid
-    $20 for one hour". Leave it out if there is none.
-  - `callout`: speaks to someone who sees themselves, e.g. "Every busy father
-    needs to hear this"
-  - `warning`: stakes or loss, e.g. "You're losing the one thing money can't buy"
+- **`titles`**: the reel's title, a short line of five to eight words that sums
+  up the whole reel, the gist of what is being talked about. Never a line the
+  speaker says, no teaser the reel does not answer, no numbers or names it does
+  not give, no "watch this" or "comment / tag / share" bait. Written five ways
+  so pages posting one clip differ; mark the closing run with `*asterisks*`:
+  - `question`: the gist as a question, e.g. "Why a kid paid for *his dad's time*"
+  - `claim`: the gist as a statement, e.g. "Your kids want *your time, not money*"
+  - `number`: the gist led by a number the speaker says, e.g. "A $20 piggy bank
+    for *one hour with dad*". Leave it out if there is none.
+  - `callout`: the gist through who it is about, e.g. "A busy dad learns what
+    his *daughter really wants*"
+  - `warning`: the gist as the stakes, e.g. "Busy parents are missing *their
+    kids' childhood*"
 - **`bgmAlts`**: two more tracks from the BGM bank that fit the clip as well as
   its `bgm` does. Never reuse one clip's main track as another clip's alternative.
 
@@ -80,36 +84,36 @@ clip. Hand it to the team when they assign pages.
 
 | # | Name | Layout | Fonts | Grade | Accent | Title | Keywords | Graphics | Progress | Track |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | clean | 4:5 picture | Montserrat + Playfair italic (`minimal`) | none | lime | none | style | light | no | bgm |
-| 2 | pulse | full-bleed | Montserrat bold bursts (`kinetic`) | moody | amber | none | accent | full | yes | alt 1 |
+| 1 | clean | 4:5 picture | Montserrat + Playfair italic (`minimal`) | none | lime | claim, plain | style | light | no | bgm |
+| 2 | pulse | full-bleed | Montserrat bold bursts (`kinetic`) | moody | amber | warning, pill | accent | full | yes | alt 1 |
 | 3 | headline | 4:5 picture | Montserrat bold bursts (`kinetic`) | none | coral | question, box | style | light | no | alt 2 |
 | 4 | paper | rounded card | Clausten + Europa Grotesk (`clausten`) | warm | white | warning, plain | style | light | no | bgm |
 | 5 | cinema | whole shot on black | Times italic + Krisha (`noteworthy`) | moody | amber | claim, plain | style | none | no | alt 1 |
-| 6 | noir | full-bleed | Gunterz (`gunterz`) | mono | amber | none | style | light | no | alt 2 |
+| 6 | noir | full-bleed | Gunterz (`gunterz`) | mono | amber | number, box | style | light | no | alt 2 |
 | 7 | soft | 4:5 picture | Kind Avenue (`kindavenue`) | warm | coral | callout, plain | style | light | no | bgm |
-| 8 | fire | 4:5 picture | Bebas Neue + Script MT (`bebas`) | moody | amber | none | style | full | yes | alt 1 |
+| 8 | fire | 4:5 picture | Bebas Neue + Script MT (`bebas`) | moody | amber | question, plain | style | full | yes | alt 1 |
 | 9 | signature | rounded card | Autography + Europa Grotesk (`autography`) | cool | white | claim, pill | style | light | no | alt 2 |
-| 10 | spotlight | full-bleed | Montserrat + Playfair italic (`minimal`) | moody | cyan | none | accent | full | no | bgm |
+| 10 | spotlight | full-bleed | Montserrat + Playfair italic (`minimal`) | moody | cyan | warning, pill | accent | full | no | bgm |
 | 11 | editorial | whole shot on black | Clausten + Europa Grotesk (`clausten`) | cool | cyan | question, plain | style | light | no | alt 1 |
 | 12 | bold | full-bleed | Montserrat bold bursts (`kinetic`) | cool | violet | number, pill | accent | light | no | alt 2 |
 | 13 | monocard | rounded card | Montserrat + Playfair italic (`minimal`) | mono | white | warning, box | style | none | no | bgm |
 | 14 | blurfit | whole shot on blur | Bebas Neue + Script MT (`bebas`) | none | coral | question, plain | style | light | no | alt 1 |
 | 15 | teal | 4:5 picture | Times italic + Krisha (`noteworthy`) | cool | cyan | number, box | style | light | yes | alt 2 |
 | 16 | gold | 4:5 picture | Gunterz (`gunterz`) | warm | amber | claim, plain | style | full | no | bgm |
-| 17 | night | whole shot on blur | Montserrat bold bursts (`kinetic`) | moody | violet | none | accent | light | yes | alt 1 |
+| 17 | night | whole shot on blur | Montserrat bold bursts (`kinetic`) | moody | violet | warning, box | accent | light | yes | alt 1 |
 | 18 | quiet | whole shot on black | Montserrat + Playfair italic (`minimal`) | none | white | callout, plain | style | none | no | alt 2 |
 | 19 | ember | rounded card | Bebas Neue + Script MT (`bebas`) | warm | coral | number, pill | style | light | no | bgm |
 | 20 | frost | full-bleed | Clausten + Europa Grotesk (`clausten`) | cool | white | callout, box | style | light | no | alt 1 |
 | 21 | ink | 4:5 picture | Autography + Europa Grotesk (`autography`) | mono | white | warning, plain | style | none | no | alt 2 |
-| 22 | neon | full-bleed | Gunterz (`gunterz`) | moody | lime | none | accent | full | yes | bgm |
+| 22 | neon | full-bleed | Gunterz (`gunterz`) | moody | lime | question, plain | accent | full | yes | bgm |
 | 23 | velvet | rounded card | Kind Avenue (`kindavenue`) | moody | violet | callout, plain | style | light | no | alt 1 |
 | 24 | daylight | whole shot on blur | Times italic + Krisha (`noteworthy`) | warm | amber | claim, box | style | light | no | alt 2 |
 | 25 | press | whole shot on black | Montserrat bold bursts (`kinetic`) | mono | white | question, box | style | light | no | bgm |
-| 26 | cream | 4:5 picture | Clausten + Europa Grotesk (`clausten`) | none | amber | none | style | light | yes | alt 1 |
+| 26 | cream | 4:5 picture | Clausten + Europa Grotesk (`clausten`) | none | amber | callout, box | style | light | yes | alt 1 |
 | 27 | script | full-bleed | Autography + Europa Grotesk (`autography`) | warm | coral | question, pill | style | light | no | alt 2 |
 | 28 | halo | whole shot on blur | Kind Avenue (`kindavenue`) | cool | cyan | warning, plain | style | full | no | bgm |
 | 29 | storm | whole shot on black | Gunterz (`gunterz`) | cool | cyan | number, plain | style | full | no | alt 1 |
-| 30 | clay | rounded card | Times italic + Krisha (`noteworthy`) | moody | amber | none | accent | light | yes | alt 2 |
+| 30 | clay | rounded card | Times italic + Krisha (`noteworthy`) | moody | amber | claim, pill | accent | light | yes | alt 2 |
 
 Fonts in brackets are the style names. Clausten, Europa Grotesk, Kind Avenue,
 Script MT, Krisha, Gunterz and Autography use free stand-ins until those fonts
@@ -130,7 +134,9 @@ speaker). Fonts, sizes, colours and positions were measured from each
 reference; where a page's font is not free (Gilroy, Krisha, Berlin Sans,
 Autography, the condensed Didones) the closest free font stands in. All export
 as 1080×1920 reels: the landscape and 4:3 designs sit whole in the middle on
-the page's background. Titles in two tiers show the title's `*marked*` closing words big
+the page's background. Every one shows a title: where the reference had none,
+it is set in the page's own fonts, at the top of a full-frame picture or in
+the band above a landscape one. Titles in two tiers show the title's `*marked*` closing words big
 under the rest (the last two words when nothing is marked). The title-only
 formats (44, 47–50) show no captions, like their references.
 
@@ -139,28 +145,28 @@ formats (44, 47–50) show no captions, like their references.
 | # | Name | Reference | Layout | Captions | Title | Grade |
 |---|---|---|---|---|---|---|
 | 31 | prediction | figuringout.co Df2Svx1sqMa | rounded photo band | Montserrat 800 caps, lime, cut in | claim, Anton, two balanced lines above | none |
-| 32 | townhall | figuringout.co Df2SM70MQwd | landscape | Outfit 500 caps (for Gilroy); emphasis phrases in Times Bold (Tinos) yellow, letters closing up | callout, Montserrat 800 on a white lower-third for 7 s | none |
-| 33 | glow | figuringout.co Df2RoSsseWP | 4:5 picture | Bricolage Grotesque Title Case, words fade in from grey; keywords huge neon yellow, brightening | none | none |
-| 34 | coach | figuringout.co Df1heposkRb | landscape | Bebas Neue caps with a hard drop shadow, cut in | none | none |
+| 32 | townhall | figuringout.co Df2SM70MQwd | landscape | Outfit 500 caps (for Gilroy); emphasis phrases in Times Bold (Tinos) yellow, letters closing up | callout, Montserrat 800 caps on a white box, in the band above | none |
+| 33 | glow | figuringout.co Df2RoSsseWP | 4:5 picture | Bricolage Grotesque Title Case, words fade in from grey; keywords huge neon yellow, brightening | question, Bricolage white over neon yellow, above the picture | none |
+| 34 | coach | figuringout.co Df1heposkRb | landscape | Bebas Neue caps with a hard drop shadow, cut in | claim, Bebas Neue caps in the band above | none |
 | 35 | verdict | figuringout.co DfzvDyfMi7A | whole shot, low on black | condensed Didone caps (Playfair squeezed) yellow; keywords white on a red box that wipes in | warning, Anton red above | none |
 | 36 | golden | figuringout.co DfzoDLCxDw4 | rounded photo band | Montserrat 800 caps; keyword lines typed in Times Bold (Tinos) beside the speaker | question, Bebas Neue lime above | none |
 | 37 | needs | figuringout.co DfrzlsdsMqN | taller photo band | Montserrat 800 caps gold, cut in | number, Roboto Condensed 900, two tight lines above | none |
-| 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | Bebas Neue big white caps, keywords lowercase Playfair yellow with an orange glow | none | none |
+| 38 | duo | figuringout.co Dfrw1RZR8Ix | landscape | Bebas Neue big white caps, keywords lowercase Playfair yellow with an orange glow | warning, Bebas Neue caps over Playfair yellow, in the band above | none |
 | 39 | fomo | figuringout.co DfriZsgR3HJ | full-bleed | Times (Tinos) caps squeezed, orange-gold | claim, Montserrat 800 on a white bar, keywords red | none |
-| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | condensed Didone caps (Playfair 900 squeezed) yellow, outlined, 1–3 words cut in | none | none |
-| 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | Times Italic lead over Krisha caps (Anton stand-in) yellow; lines with no keyword in Noteworthy; typed on, left of the speaker | none | warm |
-| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 tight, keywords in Italianno script, word by word | none | none |
-| 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | Times (Tinos) subtitles, keywords in Pinyon Script, line fades in | none | none |
+| 40 | studio | figuringout.co DfpdAJ8MxjR | landscape | condensed Didone caps (Playfair 900 squeezed) yellow, outlined, 1–3 words cut in | callout, Playfair 900 caps white over yellow, outlined, in the band above | none |
+| 41 | film | kennet_alphy DfZ58ozBmyW | 4:3 | Times Italic lead over Krisha caps (Anton stand-in) yellow; lines with no keyword in Noteworthy; typed on, left of the speaker | question, Times Italic over Krisha (Anton) caps yellow, in the band above | warm |
+| 42 | whisper | thegoatmedia.co Dd86sBRJxQf | full-bleed | Inter 800 tight, keywords in Italianno script, word by word | claim, Inter 800 over Italianno script, top | none |
+| 43 | letters | kennet_alphy DQ_70EBgaKR | full-bleed | Times (Tinos) subtitles, keywords in Pinyon Script, line fades in | warning, Times (Tinos) over Pinyon Script, top | none |
 | 44 | reflect | kennet.reflects Df1Zgu6ObRz | landscape | none | question, Autography script (Mrs Saint Delafield stand-in) over Anton caps in copper, bottom right | sepia |
-| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Montserrat 900 caps, thick outline, two rows; the phrase being said takes the block's colour (ten in turn) and grows | none | none |
-| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Berlin Sans FB Demi (Baloo 2 stand-in), row 1 orange, row 2 cream, keywords orange and bigger | none | none |
+| 45 | books | beingscenius Cq2xNQwJ42E | full-bleed | Montserrat 900 caps, thick outline, two rows; the phrase being said takes the block's colour (ten in turn) and grows | number, Montserrat 900 caps outlined, white over yellow, top | none |
+| 46 | revenge | gokul_srinivasan DOqgYHVkj_- | full-bleed | Berlin Sans FB Demi (Baloo 2 stand-in), row 1 orange, row 2 cream, keywords orange and bigger | callout, Berlin Sans (Baloo 2) cream over orange, top | none |
 | 47 | verse | kennetverse Df1Zf5QSxAJ | lower 4:5 picture | none | claim, Poppins 500 caps with Playfair Italic keywords, above | none |
 | 48 | signs | kennet.decodes De_M7wNCQL- | square | none | number, Poppins over big red Playfair caps fitted to one line | mono |
 | 49 | evolve | kennet_evolve Df1ZjGGSDkq | lower 4:5 picture | none | question, Inter 900 caps over Italianno script yellow, on the picture | moody |
 | 50 | grow | kennet.vlogs DddaVa4SN9C | full-bleed | none | warning, Ms Madi signature script over Inter 900 caps, amber | mono |
-| 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | Inter 800 cream, keywords Playfair Italic on their own row, cut in | none | none |
-| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | Patrick Hand typed on, upper left; keywords huge Anton yellow | none | none |
-| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Kalam 700 yellow subtitles, no keywords | none | none |
-| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Kalam 400 yellow subtitles, keywords Poppins bold italic | none | none |
-| 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red | none |
-| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | Plus Jakarta Sans word by word; keywords caps on a fixed red box that wipes in | none | none |
+| 51 | screen | kennet_clips DbAP8DTJazW | full-bleed | Inter 800 cream, keywords Playfair Italic on their own row, cut in | question, Inter 800 over Playfair Italic, top | none |
+| 52 | values | alfredjoshua_official DfuNYXgz6QI | 4:3 | Patrick Hand typed on, upper left; keywords huge Anton yellow | warning, Patrick Hand over Anton caps yellow, in the band above | none |
+| 53 | notes | alfredjoshua_official DeCAAbIzRT- | full-bleed | Kalam 700 yellow subtitles, no keywords | claim, Kalam 700 white over yellow, top | none |
+| 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Kalam 400 yellow subtitles, keywords Poppins bold italic | question, Kalam over Poppins bold italic yellow, top | none |
+| 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red, in the band above the card | none |
+| 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | Plus Jakarta Sans word by word; keywords caps on a fixed red box that wipes in | number, Plus Jakarta Sans over its caps, top | none |

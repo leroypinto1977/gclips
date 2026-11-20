@@ -100,25 +100,25 @@ Rules:
   shot holds for 1.5 s (they end at the next camera change). Never invent
   numbers or names. Across one video's reels, keep each template to two reels
   at most, give no two reels the same set, and vary `accent`.
-- `titles`: the clip's headline in each hook, for the page formats that show
-  one. A headline is a scroll-stopper, not a summary and never a line the
-  speaker says: it opens a gap the clip closes, or pokes a nerve the viewer
-  has. English, six to nine words, sentence case, no hashtags, no emoji, no
-  "wait for it", no "comment / tag / share" bait (Instagram demotes it). It
-  must be true to the clip and pay off inside it; no numbers or names the clip
-  does not give. Mark the closing run that carries it with asterisks ("Why his
-  daughter broke *her piggy bank*"): the page formats that set titles in two
-  tiers show it big under the rest. One per hook:
-  - `question`: a curiosity gap the viewer needs answered: "Why rich dads
-    are never home"
-  - `claim`: contrarian or uncomfortable, something people will argue with:
-    "Your kids don't need your money"
-  - `number`: leads with a number the speaker says, framed to sting: "His
-    daughter paid $20 for one hour"; leave it out if there is none
-  - `callout`: speaks to someone who will see themselves: "Every busy father
-    needs to hear this"
-  - `warning`: stakes, loss or a hard stop: "You're losing the one thing money
-    can't buy"
+- `titles`: the reel's title, shown on every reel for its whole length. It
+  is a short line that sums up the whole reel, the gist of what is being
+  talked about, so a viewer knows what the reel is about before it plays:
+  five to eight words (render rejects anything else), English, sentence
+  case, no hashtags, no emoji, no "watch this", no "comment / tag / share"
+  bait (Instagram demotes it). Never a line the speaker says, never a teaser
+  the reel does not answer; true to the clip, with no numbers or names it
+  does not give. Mark the closing run that carries it with asterisks ("A kid
+  pays $20 for *his dad's time*"): the page formats that set titles in two
+  tiers show it big under the rest. Write the same gist five ways, so pages
+  posting the clip do not share one line:
+  - `question`: the gist as a question: "Why a kid paid for *his dad's time*"
+  - `claim`: the gist as a statement: "Your kids want *your time, not money*"
+  - `number`: the gist led by a number the speaker says: "A $20 piggy bank for
+    *one hour with dad*"; leave it out if there is none
+  - `callout`: the gist through who it is about: "A busy dad learns what his
+    *daughter really wants*"
+  - `warning`: the gist as what is at stake: "Busy parents are missing *their
+    kids' childhood*"
 - `bgmAlts`: two more tracks from the BGM bank that fit as well as `bgm`, so
   pages posting the clip do not share one sound; never another clip's `bgm`.
 - `accent`: the graphics' colour for this reel: `lime`, `amber`, `cyan`,
@@ -141,7 +141,7 @@ Format, one file per clip at the path given:
 
 ```json
 { "frame": "tall", "style": "minimal", "bgm": 42, "bgmAlts": [41, 53], "energy": "low", "accent": "cyan",
-  "titles": { "question": "Why most rich people stay broke", "claim": "Making money won't make you wealthy", "callout": "If you earn well and save nothing", "warning": "Stop confusing income with wealth" },
+  "titles": { "question": "Why earning more never makes you *wealthy*", "claim": "Making money is not *building wealth*", "callout": "High earners learn why they *stay broke*", "warning": "Spending your income keeps you *always broke*" },
   "lines": [ { "i": 0, "text": "wealth creation / is not about / making *money*", "at": [0, 2, 5] },
              { "i": 1, "text": "if you have money / you can *spend* it", "at": [0, 2] } ],
   "graphics": [ { "kind": "sticker", "i": 1, "icon": "coin" } ] }

@@ -1,7 +1,8 @@
 /**
  * Formats 31–56: page looks rebuilt from 26 reference reels the team picked
  * (FORMATS.md lists each one's source). Each keeps its reference's layout,
- * caption type, title treatment and grade. Not copied: the pages' logos,
+ * caption type, title treatment and grade; pages whose reference had no title
+ * get one in their own fonts, since every reel carries a title. Not copied: the pages' logos,
  * handles and end cards, their B-roll cut-aways (the edit has none to give),
  * and name tags (a clip names no speaker).
  */
@@ -69,6 +70,8 @@ export type TitleLook = {
   lh?: number;
   /** Right margin of a right-aligned title. */
   margin?: number;
+  /** On a landscape design: in the reel's band above the picture, `y` in reel-canvas pixels (the design's width by 16:9 of it). */
+  band?: boolean;
 };
 
 export type PageLook = { captions: CaptionLook | "none"; title?: TitleLook; bg?: string; box?: Box };
@@ -76,6 +79,10 @@ export type PageLook = { captions: CaptionLook | "none"; title?: TitleLook; bg?:
 const t = (family: string, weight: number, size: number, color: string, more: Partial<Tier> = {}): Tier => ({ family: family.includes('"') ? family : `"${family}"`, weight, size, upper: false, color, ...more });
 const caps = { upper: true };
 const flat = { shadow: "none" };
+/** A two-tier title stacked at the top of a full-frame picture, clear of faces and of the captions below. */
+const top = (lead: Tier, punch: Tier, y = 300): TitleLook => ({ lead, punch, stack: true, y, align: "center", maxW: 960, fit: true });
+/** The same in the band above a landscape design, once it sits in the reel. */
+const above = (lead: Tier, punch: Tier, y: number, maxW: number): TitleLook => ({ lead, punch, stack: true, y, align: "center", maxW, fit: true, band: true });
 const P = (name: string, frame: FormatDef["frame"], style: FormatDef["style"], grade: FormatDef["grade"], title: FormatDef["title"], music: FormatDef["music"], look: PageLook): FormatDef =>
   ({ name, frame, style, grade, accent: "white", title, titleStyle: "plain", punchAccent: false, density: "none", progress: false, music, look });
 const box = (left: number, top: number, width: number, height: number, radius = 0): Box => ({ left, top, width, height, radius });
@@ -87,10 +94,17 @@ export const PAGES: Record<number, FormatDef> = {
   31: P("prediction", "photo", "prediction", "none", "claim", 0, { box: band, captions: { y: 1234, inline: true, reveal: "cut" }, title: { lead: t(f.anton, 400, 61, "#FFFFFF", { ...caps, ...flat }), stack: false, y: 500, align: "center", maxW: 760, lh: 1.2 } }),
   32: P("townhall", "wide", "townhall", "none", "callout", 1, {
     captions: { y: 735, inline: true, reveal: "cut", phrase: true, punchIn: "track" },
-    title: { lead: t(f.montserrat, 800, 32, "#111111", caps), stack: false, y: 877, align: "center", box: "#FFFFFF", until: 7.2 },
+    // The reference's white lower-third, moved to the band above the picture and kept for the whole reel.
+    title: { lead: t(f.montserrat, 800, 84, "#111111", caps), stack: false, y: 960, align: "center", box: "#FFFFFF", maxW: 1700, lh: 1.15, band: true },
   }),
-  33: P("glow", "tall", "neon", "none", "none", 2, { captions: { y: 1325, reveal: "grey", punchIn: "brighten" } }),
-  34: P("coach", "wide", "coach", "none", "none", 0, { captions: { y: 700, inline: true, reveal: "cut" } }),
+  33: P("glow", "tall", "neon", "none", "question", 2, {
+    captions: { y: 1325, reveal: "grey", punchIn: "brighten" },
+    title: top(t(f.bricolage, 600, 50, "#FFFFFF", { titleCase: true, tracking: -0.01, shadow: "0 2px 6px rgba(0,0,0,0.45)" }), t(f.bricolage, 600, 92, "#F9FC0E", { titleCase: true, tracking: -0.02, shadow: "0 0 18px rgba(249,252,14,0.45), 0 0 40px rgba(249,252,14,0.18)" }), 200),
+  }),
+  34: P("coach", "wide", "coach", "none", "claim", 0, {
+    captions: { y: 700, inline: true, reveal: "cut" },
+    title: above(t(f.bebas, 400, 112, "#FFFFFF", { ...caps, shadow: "3px 3px 2px rgba(0,0,0,0.55)" }), t(f.bebas, 400, 176, "#FFFFFF", { ...caps, shadow: "3px 3px 2px rgba(0,0,0,0.55)" }), 900, 1720),
+  }),
   35: P("verdict", "letterbox", "verdict", "none", "warning", 1, {
     box: box(0, 700, 1080, 608),
     captions: { y: 1078, reveal: "cut", punchBox: "#DF0000", punchIn: "wipe" },
@@ -106,26 +120,43 @@ export const PAGES: Record<number, FormatDef> = {
     captions: { y: 1290, inline: true, reveal: "cut" },
     title: { lead: t(f.robotoCondensed, 900, 70, "#FFFFFF", { ...caps, ...flat }), stack: false, y: 531, align: "center", maxW: 680, lh: 0.86 },
   }),
-  38: P("duo", "wide", "duo", "none", "none", 1, { captions: { y: 560, inline: true, reveal: "cut" } }),
+  38: P("duo", "wide", "duo", "none", "warning", 1, {
+    captions: { y: 560, inline: true, reveal: "cut" },
+    title: above(t(f.bebas, 400, 124, "#FFFFFF", { ...caps, shadow: "0 3px 6px rgba(0,0,0,0.5)" }), t(f.playfair, 700, 118, "#FDEB00", { shadow: "0 0 16px rgba(255,170,0,0.5)" }), 900, 1720),
+  }),
   39: P("fomo", "crop", "fomo", "none", "claim", 2, {
     captions: { y: 1270, inline: true, reveal: "cut" },
     title: { lead: t(f.montserrat, 800, 47, "#111111", caps), punch: t(f.montserrat, 800, 47, "#FF0000", caps), stack: false, y: 1385, align: "center", box: "#FFFFFF", maxW: 963, fit: true },
   }),
-  40: P("studio", "wide", "studio", "none", "none", 0, { captions: { y: 622, join: 3, reveal: "cut" } }),
+  40: P("studio", "wide", "studio", "none", "callout", 0, {
+    captions: { y: 622, join: 3, reveal: "cut" },
+    title: above(t(f.playfair, 900, 84, "#FFFFFF", { ...caps, stroke: 2, shadow: "2px 2px 0 rgba(0,0,0,0.85)" }), t(f.playfair, 900, 120, "#F4E200", { ...caps, stroke: 2, shadow: "2px 2px 0 rgba(0,0,0,0.85)" }), 900, 1720),
+  }),
   // Kennet Alphy's own pages and fan pages.
-  41: P("film", "classic", "film", "warm", "none", 1, {
+  41: P("film", "classic", "film", "warm", "question", 1, {
+    title: above(t(times, 400, 84, "#FFFDF7", { italic: true, ...flat }), t(`"Krisha", "${f.anton}"`, 400, 124, "#FBF30A", { ...caps, ...flat }), 540, 1300),
     captions: { x: 500, y: 465, join: 5, inline: false, reveal: "type", plain: t('"Noteworthy Light", "Noteworthy", "Kalam"', 300, 50, "#F0F031", { squeeze: 0.82, ...flat }) },
   }),
-  42: P("whisper", "crop", "whisper", "none", "none", 2, { captions: { y: 1320, join: 4, reveal: "word" } }),
-  43: P("letters", "crop", "letters", "none", "none", 0, { captions: { y: 1010, join: 5, reveal: "line" } }),
+  42: P("whisper", "crop", "whisper", "none", "claim", 2, {
+    captions: { y: 1320, join: 4, reveal: "word" },
+    title: top(t(f.inter, 800, 54, "#FFFFFF", { tracking: -0.04, shadow: "0 2px 6px rgba(0,0,0,0.45)" }), t(f.italianno, 400, 120, "#FFFFFF", { shadow: "0 2px 6px rgba(0,0,0,0.45)" })),
+  }),
+  43: P("letters", "crop", "letters", "none", "warning", 0, {
+    captions: { y: 1010, join: 5, reveal: "line" },
+    title: top(t(times, 400, 56, "#FBFBFA", { tracking: 0.035, shadow: "0 1px 4px rgba(0,0,0,0.5)" }), t(f.pinyon, 400, 112, "#FFFFFF", { shadow: "0 1px 4px rgba(0,0,0,0.5)" })),
+  }),
   44: P("reflect", "wide", "coach", "sepia", "question", 1, {
     captions: "none",
     title: { lead: t(`"Autography", "${f.saint}"`, 400, 125, "#E6DCC3", flat), punch: t(f.anton, 400, 117, "#B36E26", { ...caps, ...flat }), stack: true, y: 856, align: "right", margin: 120 },
   }),
-  45: P("books", "crop", "books", "none", "none", 2, {
+  45: P("books", "crop", "books", "none", "number", 2, {
+    title: top(t(f.montserrat, 900, 54, "#FFFFFF", { ...caps, tracking: -0.02, stroke: 4, shadow: "0 4px 6px rgba(0,0,0,0.6)" }), t(f.montserrat, 900, 84, "#FCDF04", { ...caps, tracking: -0.02, stroke: 4, shadow: "0 4px 6px rgba(0,0,0,0.6)" })),
     captions: { y: 1332, join: 4, rows: 2, reveal: "highlight", cycle: ["#FCDF04", "#FA7104", "#FD297C", "#03FC4F", "#FE0000", "#02CCE2", "#8C56FC", "#FD6199", "#05A6CF", "#F8854F"] },
   }),
-  46: P("revenge", "crop", "revenge", "none", "none", 0, { captions: { y: 1065, join: 4, rows: 2, rowColors: ["#FBA000", "#F1E0C5"], reveal: "word" } }),
+  46: P("revenge", "crop", "revenge", "none", "callout", 0, {
+    captions: { y: 1065, join: 4, rows: 2, rowColors: ["#FBA000", "#F1E0C5"], reveal: "word" },
+    title: top(t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 62, "#F1E0C5", { shadow: "0 2px 6px rgba(0,0,0,0.6)" }), t(`"Berlin Sans FB Demi", "${f.baloo}"`, 700, 90, "#FBA000", { shadow: "0 2px 6px rgba(0,0,0,0.6)" })),
+  }),
   47: P("verse", "framed", "cinema", "none", "claim", 1, {
     box: box(0, 376, 1080, 1340),
     captions: "none",
@@ -145,17 +176,33 @@ export const PAGES: Record<number, FormatDef> = {
     captions: "none",
     title: { lead: t(f.msMadi, 400, 130, "#FFBD00", flat), punch: t(f.inter, 900, 133, "#FFBD00", { ...caps, tracking: -0.02, ...flat }), stack: true, y: 1442, align: "center", maxW: 1000, fit: true },
   }),
-  51: P("screen", "crop", "screen", "none", "none", 2, { captions: { y: 1100, reveal: "cut" } }),
-  52: P("values", "classic", "values", "none", "none", 0, { captions: { x: 120, y: 293, reveal: "type" } }),
-  53: P("notes", "crop", "notes", "none", "none", 1, { captions: { y: 1226, join: 6, reveal: "line" } }),
-  54: P("diary", "crop", "diary", "none", "none", 2, { captions: { y: 1323, join: 5, reveal: "cut" } }),
+  51: P("screen", "crop", "screen", "none", "question", 2, {
+    captions: { y: 1100, reveal: "cut" },
+    title: top(t(f.inter, 800, 58, "#EFE6E0", { tracking: -0.05, shadow: "0 2px 6px rgba(0,0,0,0.45)" }), t(f.playfairItalic, 500, 100, "#EFE6E0", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.45)" })),
+  }),
+  52: P("values", "classic", "values", "none", "warning", 0, {
+    captions: { x: 120, y: 293, reveal: "type" },
+    title: above(t(f.patrickHand, 400, 76, "#DEDF60", flat), t(f.anton, 400, 132, "#FFF200", { ...caps, tracking: -0.02, ...flat }), 540, 1300),
+  }),
+  53: P("notes", "crop", "notes", "none", "claim", 1, {
+    captions: { y: 1226, join: 6, reveal: "line" },
+    title: top(t(f.kalam, 700, 54, "#FFFFFF", { shadow: "0 2px 6px rgba(0,0,0,0.6)" }), t(f.kalam, 700, 84, "#EEF83A", { shadow: "0 2px 6px rgba(0,0,0,0.6)" })),
+  }),
+  54: P("diary", "crop", "diary", "none", "question", 2, {
+    captions: { y: 1323, join: 5, reveal: "cut" },
+    title: top(t(f.kalam, 400, 58, "#E6EC30", { shadow: "0 2px 6px rgba(0,0,0,0.6)" }), t(f.poppinsItalic, 700, 72, "#E6EC30", { italic: true, shadow: "0 2px 6px rgba(0,0,0,0.6)" })),
+  }),
   55: P("drive", "inset", "drive", "none", "callout", 0, {
     bg: "#010C05",
     box: box(62, 152, 1803, 879, 45),
     captions: { y: 963, reveal: "cut", phrase: true, box: "#010C05" },
-    title: { lead: t(times, 400, 82, "#FFFFFF", { ...caps, ...flat }), punch: t(times, 400, 82, "#F5212A", { ...caps, ...flat }), stack: false, y: 84, align: "center", maxW: 1780, fit: true },
+    // Above the card as on the reference, in the reel's band so it reads at phone size.
+    title: { lead: t(times, 400, 100, "#FFFFFF", { ...caps, ...flat }), punch: t(times, 400, 100, "#F5212A", { ...caps, ...flat }), stack: false, y: 980, align: "center", maxW: 1700, lh: 1.12, band: true },
   }),
-  56: P("mastermind", "crop", "mastermind", "none", "none", 1, { captions: { y: 1168, reveal: "word", punchBox: "rgba(200,16,40,0.75)", punchBoxSize: [680, 88], punchIn: "wipe" } }),
+  56: P("mastermind", "crop", "mastermind", "none", "number", 1, {
+    title: top(t(`"${f.jakarta}"`, 600, 46, "#FFFFFF", { shadow: "0 2px 4px rgba(0,0,0,0.55)" }), t(`"${f.jakarta}"`, 800, 76, "#FFFFFF", { ...caps, shadow: "0 2px 6px rgba(0,0,0,0.55)" })),
+    captions: { y: 1168, reveal: "word", punchBox: "rgba(200,16,40,0.75)", punchBoxSize: [680, 88], punchIn: "wipe" },
+  }),
 };
 
 /** A title's words split into its tiers: the `*marked*` run, or the last two words when nothing is marked. */

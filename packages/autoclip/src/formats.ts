@@ -3,7 +3,7 @@
  * own format, so the same clip can go out on many pages without reading as the
  * same video. The edit, the words and their timing stay the same; a format
  * fixes the layout, the caption fonts (always from the style bank), the colour
- * grade, the accent, the title (which angle, which treatment), the keyword
+ * grade, the accent, the title (every format has one: which wording, which treatment), the keyword
  * colour, how many of the clip's graphics it keeps, a progress bar, and which
  * of the clip's tracks plays. Claude writes the parts only it can judge once
  * per clip in captions.json (`titles` by angle, `bgmAlts`); the format picks.
@@ -33,7 +33,8 @@ export type TitleStyle = (typeof TITLE_STYLES)[number];
 type Density = "none" | "light" | "full";
 export type FormatDef = {
   name: string; frame: Frame; style: Style; grade: Grade; accent: Accent;
-  title: Angle | "none"; titleStyle: TitleStyle;
+  /** Every format shows a title: which wording of the clip's gist, and how it is drawn. */
+  title: Angle; titleStyle: TitleStyle;
   /** Keywords in the accent colour instead of the style's own. */
   punchAccent: boolean;
   /** How many of the clip's graphics it keeps: none, the first, or all. */
@@ -46,7 +47,7 @@ export type FormatDef = {
   look?: PageLook;
 };
 
-const F = (name: string, frame: Frame, style: Style, grade: Grade, accent: Accent, title: Angle | "none", titleStyle: TitleStyle, punchAccent: boolean, density: Density, progress: boolean, music: 0 | 1 | 2): FormatDef =>
+const F = (name: string, frame: Frame, style: Style, grade: Grade, accent: Accent, title: Angle, titleStyle: TitleStyle, punchAccent: boolean, density: Density, progress: boolean, music: 0 | 1 | 2): FormatDef =>
   ({ name, frame, style, grade, accent, title, titleStyle, punchAccent, density, progress, music });
 
 /**
@@ -55,36 +56,36 @@ const F = (name: string, frame: Frame, style: Style, grade: Grade, accent: Accen
  * built from the style bank; 31–56 rebuild reference pages (src/pages.ts).
  */
 export const FORMATS: Record<number, FormatDef> = {
-  1: F("clean", "tall", "minimal", "none", "lime", "none", "plain", false, "light", false, 0),
-  2: F("pulse", "crop", "kinetic", "moody", "amber", "none", "plain", true, "full", true, 1),
+  1: F("clean", "tall", "minimal", "none", "lime", "claim", "plain", false, "light", false, 0),
+  2: F("pulse", "crop", "kinetic", "moody", "amber", "warning", "pill", true, "full", true, 1),
   3: F("headline", "tall", "kinetic", "none", "coral", "question", "box", false, "light", false, 2),
   4: F("paper", "card", "clausten", "warm", "white", "warning", "plain", false, "light", false, 0),
   5: F("cinema", "letterbox", "noteworthy", "moody", "amber", "claim", "plain", false, "none", false, 1),
-  6: F("noir", "crop", "gunterz", "mono", "amber", "none", "plain", false, "light", false, 2),
+  6: F("noir", "crop", "gunterz", "mono", "amber", "number", "box", false, "light", false, 2),
   7: F("soft", "tall", "kindavenue", "warm", "coral", "callout", "plain", false, "light", false, 0),
-  8: F("fire", "tall", "bebas", "moody", "amber", "none", "plain", false, "full", true, 1),
+  8: F("fire", "tall", "bebas", "moody", "amber", "question", "plain", false, "full", true, 1),
   9: F("signature", "card", "autography", "cool", "white", "claim", "pill", false, "light", false, 2),
-  10: F("spotlight", "crop", "minimal", "moody", "cyan", "none", "plain", true, "full", false, 0),
+  10: F("spotlight", "crop", "minimal", "moody", "cyan", "warning", "pill", true, "full", false, 0),
   11: F("editorial", "letterbox", "clausten", "cool", "cyan", "question", "plain", false, "light", false, 1),
   12: F("bold", "crop", "kinetic", "cool", "violet", "number", "pill", true, "light", false, 2),
   13: F("monocard", "card", "minimal", "mono", "white", "warning", "box", false, "none", false, 0),
   14: F("blurfit", "blur", "bebas", "none", "coral", "question", "plain", false, "light", false, 1),
   15: F("teal", "tall", "noteworthy", "cool", "cyan", "number", "box", false, "light", true, 2),
   16: F("gold", "tall", "gunterz", "warm", "amber", "claim", "plain", false, "full", false, 0),
-  17: F("night", "blur", "kinetic", "moody", "violet", "none", "plain", true, "light", true, 1),
+  17: F("night", "blur", "kinetic", "moody", "violet", "warning", "box", true, "light", true, 1),
   18: F("quiet", "letterbox", "minimal", "none", "white", "callout", "plain", false, "none", false, 2),
   19: F("ember", "card", "bebas", "warm", "coral", "number", "pill", false, "light", false, 0),
   20: F("frost", "crop", "clausten", "cool", "white", "callout", "box", false, "light", false, 1),
   21: F("ink", "tall", "autography", "mono", "white", "warning", "plain", false, "none", false, 2),
-  22: F("neon", "crop", "gunterz", "moody", "lime", "none", "plain", true, "full", true, 0),
+  22: F("neon", "crop", "gunterz", "moody", "lime", "question", "plain", true, "full", true, 0),
   23: F("velvet", "card", "kindavenue", "moody", "violet", "callout", "plain", false, "light", false, 1),
   24: F("daylight", "blur", "noteworthy", "warm", "amber", "claim", "box", false, "light", false, 2),
   25: F("press", "letterbox", "kinetic", "mono", "white", "question", "box", false, "light", false, 0),
-  26: F("cream", "tall", "clausten", "none", "amber", "none", "plain", false, "light", true, 1),
+  26: F("cream", "tall", "clausten", "none", "amber", "callout", "box", false, "light", true, 1),
   27: F("script", "crop", "autography", "warm", "coral", "question", "pill", false, "light", false, 2),
   28: F("halo", "blur", "kindavenue", "cool", "cyan", "warning", "plain", false, "full", false, 0),
   29: F("storm", "letterbox", "gunterz", "cool", "cyan", "number", "plain", false, "full", false, 1),
-  30: F("clay", "card", "noteworthy", "moody", "amber", "none", "plain", true, "light", true, 2),
+  30: F("clay", "card", "noteworthy", "moody", "amber", "claim", "pill", true, "light", true, 2),
   ...PAGES,
 };
 
@@ -105,6 +106,9 @@ export function parseFormats(list: string): number[] {
 
 const chunkRef = z.number().int().min(0);
 const Title = z.string().max(60);
+/** A title sums up the reel in five to eight words (asterisks do not count). */
+const words = (s: string) => s.replace(/\*/g, "").split(/\s+/).filter(Boolean).length;
+const Gist = Title.refine((s) => words(s) >= 5 && words(s) <= 8, { message: "a title is a 5–8 word line that sums up the reel" });
 
 /** What Claude writes per clip after reading captions.md. */
 export const Captions = z.object({
@@ -123,8 +127,8 @@ export const Captions = z.object({
   graphics: z.array(Graphic).max(3).default([]),
   /** The motion graphics' colour, varied across a video's reels. */
   accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).default("lime"),
-  /** The clip's title in each angle, for the formats that show one. */
-  titles: z.object({ question: Title, claim: Title, number: Title, callout: Title, warning: Title }).partial().default({}),
+  /** The clip's title, the gist of the reel in five to eight words, worded in each angle so pages posting it differ. */
+  titles: z.object({ question: Gist, claim: Gist, number: Gist, callout: Gist, warning: Gist }).partial().default({}),
   /** Set by a format: the title shown above the picture for the whole reel, and how. */
   title: Title.default(""),
   titleStyle: z.enum(TITLE_STYLES).default("plain"),
@@ -153,7 +157,7 @@ function sibling(g: CaptionsData["graphics"][number], n: number): CaptionsData["
 /** The clip's captions dressed in format `n`. */
 export function applyFormat(base: CaptionsData, n: number): CaptionsData {
   const f = FORMATS[n];
-  const title = f.title === "none" ? "" : (FALLBACK[f.title].map((a) => base.titles[a]).find(Boolean) ?? "");
+  const title = FALLBACK[f.title].map((a) => base.titles[a]).find(Boolean) ?? "";
   const tracks = [base.bgm, ...base.bgmAlts];
   return {
     ...base,
@@ -161,6 +165,6 @@ export function applyFormat(base: CaptionsData, n: number): CaptionsData {
     title, titleStyle: f.titleStyle, punchAccent: f.punchAccent, progress: f.progress,
     graphics: (f.density === "none" ? [] : f.density === "light" ? base.graphics.slice(0, 1) : base.graphics).map((g) => sibling(g, n)),
     bgm: tracks[Math.min(f.music, tracks.length - 1)],
-    hook: f.title === "none" ? base.hook : "",
+    hook: "",
   };
 }

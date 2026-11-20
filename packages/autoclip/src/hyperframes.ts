@@ -97,13 +97,21 @@ const GRADE_CSS: Record<Exclude<Grade, "none">, string> = {
 };
 type Props = Awaited<ReturnType<typeof reelProps>>["props"];
 
-/** When a phrase stops showing: when the next starts, or held up to 0.7 s across a pause so captions do not blink. */
-const until = (lines: Line[], i: number) => Math.max(lines[i].end, Math.min(lines[i + 1]?.start ?? Infinity, lines[i].end + 0.7));
+/**
+ * When a phrase stops showing: held up to 0.7 s across a pause so captions do not blink, and never past the
+ * next phrase's start, so two captions are never on screen at once (word timings can run into the next phrase).
+ */
+const until = (lines: Line[], i: number) => Math.min(lines[i + 1]?.start ?? Infinity, lines[i].end + 0.7);
 
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
 async function writeProject(props: Props, dir: string, picture: string, music: { file: string; start: number }) {
   const { duration, lines, graphics, hook, frame, segments, title, look } = props;
   const { w: W, h: H } = canvas(frame);
+  // A landscape design sits whole in the middle of a 9:16 reel canvas at its own width: every clip is
+  // shifted down into the middle (clips must stay direct children of the root, so none is wrapped),
+  // leaving the band above it for a band title. Export scales the result to 1080×1920.
+  const RH = W > H ? Math.round((W * 16) / 9 / 2) * 2 : H;
+  const shift = (RH - H) / 2;
   const maxW = W === 1080 ? WIDTH : W - 240;
   const cap = look?.captions === "none" ? undefined : (look?.captions ?? {});
   const reveal = cap?.reveal ?? "word";
@@ -182,23 +190,26 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
     if (reveal === "line") tweens.push(`tl.fromTo("#cap-${i}", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, ${n(l.start)});`);
     const x = at ? at.x : cap?.x;
     const pos = x === undefined ? "" : left ? ` padding-left: ${x}px;` : ` left: ${x - W / 2}px;`;
-    return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(shown, i), duration) - l.start)}" data-track-index="3" style="top: ${top}px;${pos}">${html}</div>`;
+    // A block centred off the middle fits within twice its distance to the nearer edge, so it never runs off the canvas.
+    const max = x === undefined ? maxW : Math.min(maxW, left ? W - x - 60 : 2 * Math.min(x, W - x) - 80);
+    return `<div id="cap-${i}" class="clip caption" data-start="${n(l.start)}" data-duration="${n(Math.min(until(shown, i), duration) - l.start)}" data-track-index="3"${max < maxW ? ` data-max="${max}"` : ""} style="top: ${top}px;${pos}">${html}</div>`;
   });
 
+  // The title's words in runs: its `*marked*` closing run apart from the rest.
+  const runs: { punch: boolean; words: string[] }[] = [];
+  for (const x of !title ? [] : pageTitle && !pageTitle.punch ? [{ w: title.replace(/\*/g, ""), punch: false }] : titleTiers(title)) {
+    if (runs.at(-1)?.punch === x.punch) runs.at(-1)!.words.push(x.w);
+    else runs.push({ punch: x.punch, words: [x.w] });
+  }
   // A page format's title: two tiers, stacked or in one run, wherever its reference page puts it.
   let titleHtml = "";
   if (pageTitle) {
-    const runs: { punch: boolean; words: string[] }[] = [];
-    for (const x of pageTitle.punch ? titleTiers(title) : [{ w: title.replace(/\*/g, ""), punch: false }]) {
-      if (runs.at(-1)?.punch === x.punch) runs.at(-1)!.words.push(x.w);
-      else runs.push({ punch: x.punch, words: [x.w] });
-    }
     const tag = pageTitle.stack ? "div" : "span";
     titleHtml = runs.map((r) => `<${tag} class="${r.punch ? "tp" : "tl"}">${esc(r.words.join(" "))}</${tag}>`).join(pageTitle.stack ? "" : " ");
     const len = pageTitle.until ? Math.min(pageTitle.until, duration) : duration;
     tweens.push(`tl.fromTo("#ptitle .tb", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);`);
     if (pageTitle.until) tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
-    titleHtml = `<div id="ptitle" class="clip" data-start="0" data-duration="${n(len)}" data-track-index="6"><div class="tb">${titleHtml}</div></div>`;
+    titleHtml = `<div id="ptitle" class="clip${pageTitle.band ? " band" : ""}" data-start="0" data-duration="${n(len)}" data-track-index="6"><div class="tb">${titleHtml}</div></div>`;
   }
   const pt = pageTitle;
   const pageCss = [
@@ -234,15 +245,16 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   const progressY = frame === "crop" ? 270 : place(frame, segments[0]).box.top;
 
   const html = `<!doctype html>
-<html lang="en" data-resolution="${W > H ? "landscape" : "portrait"}">
+<html lang="en" data-resolution="portrait">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=${W}, height=${H}" />
+    <meta name="viewport" content="width=${W}, height=${RH}" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       ${faces}
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: ${props.bg}; }
+      html, body { width: ${W}px; height: ${RH}px; overflow: hidden; background: ${props.bg}; }
+      ${shift ? `#root > .clip:not(.band) { translate: 0 ${shift}px; }` : ""}
       #root { position: relative; width: 100%; height: 100%; }
       #picture { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; object-fit: contain; }
       .caption { position: absolute; left: 0; width: ${W}px; display: flex; flex-direction: column; gap: 6px; align-items: ${left ? "flex-start" : "center"}; padding-left: ${left ? 64 : 0}px; overflow: visible; }
@@ -255,8 +267,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       ${pageCss}
       .grade { position: absolute; inset: 0; pointer-events: none; }
       #title { position: absolute; left: 0; width: ${W}px; top: ${TITLE_Y[frame]}px; transform: translateY(-50%); display: flex; justify-content: center; }
-      #title .t { ${tierCss({ ...s.hook, size: Math.min(64, Math.round(s.hook.size * 0.8)), gradient: undefined })} max-width: 900px; text-align: center; line-height: 1.12; }
+      #title .t { ${tierCss({ ...s.hook, size: Math.min(64, Math.round(s.hook.size * 0.8)), gradient: undefined })} max-width: 900px; text-align: center; line-height: 1.12; text-wrap: balance; }
       #title .plain { color: #fff; text-shadow: ${SHADOW}; }
+      #title .plain .tp { color: ${accent}; }
       #title .box { color: #141414; text-shadow: none; background: #fff; padding: 16px 30px; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
       #title .pill { color: #111; text-shadow: none; background: ${accent}; padding: 12px 34px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
       #progress { position: absolute; left: 0; width: ${W}px; height: 6px; background: rgba(255,255,255,0.15); }
@@ -268,7 +281,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="${W}" data-height="${H}">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="${n(duration)}" data-width="${W}" data-height="${RH}">
       <video id="picture" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="0" src="assets/picture.mp4" playsinline data-has-audio="true"></video>
       ${props.grade !== "none" ? `<div id="grade" class="clip grade" data-start="0" data-duration="${n(duration)}" data-track-index="5" style="backdrop-filter: ${GRADE_CSS[props.grade]}; -webkit-backdrop-filter: ${GRADE_CSS[props.grade]}"></div>` : ""}
       ${overlays.join("\n      ")}
@@ -277,7 +290,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       <audio id="music" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="1" data-media-start="${n(music.start)}" data-volume="0.3" data-fade-in="0.6" data-fade-out="1.5" src="assets/${musicFile}"></audio>
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
       ${titleHtml}
-      ${title && !pageTitle ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}">${esc(title)}</div></div>` : ""}
+      ${title && !pageTitle ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}"><span>${runs.map((r) => r.punch ? `<span class="tp">${esc(r.words.join(" "))}</span>` : esc(r.words.join(" "))).join(" ")}</span></div></div>` : ""}
       ${gfx.join("\n      ")}
       ${captions.join("\n      ")}
       <div id="warm" aria-hidden="true"><span class="lead">Aa</span><span class="punch">Aa</span>${cap?.plain ? '<span class="plain">Aa</span>' : ""}<span class="card">Aa</span></div>
@@ -299,7 +312,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
             const text = cs.textTransform === "uppercase" ? w.textContent.toUpperCase() : w.textContent;
             width += pen.measureText(text).width + (parseFloat(cs.letterSpacing) || 0) * text.length + (i ? ${GAP} * size : 0);
           }
-          const k = Math.min(1, ${maxW} / (width * parseFloat(row.dataset.sq || "1")));
+          const max = +(row.closest(".caption")?.dataset.max || ${maxW});
+          row.style.maxWidth = max + "px";
+          const k = Math.min(1, max / (width * parseFloat(row.dataset.sq || "1")));
           const scale = k < 0.6 ? 0.6 : k;
           if (k < 0.6) row.style.flexWrap = "wrap";
           if (scale < 1) for (const w of words) w.style.fontSize = parseFloat(getComputedStyle(w).fontSize) * scale + "px";
@@ -390,9 +405,9 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
     } finally {
       await writeFile(index, html);
     }
-    // A landscape page design stays whole, centred in a 1080×1920 reel on the page's own colour.
+    // A landscape page design is drawn on a 9:16 canvas at its own width; the reel is 1080×1920.
     const [w, h] = (html.match(/data-width="(\d+)" data-height="(\d+)"/) ?? []).slice(1).map(Number);
-    if (w > h) await toReel(voice, html.match(/html, body \{[^}]*background: ([^;]+);/)?.[1] ?? "black");
+    if (w !== 1080 || h !== 1920) await toReel(voice);
     if (tag && attr("data-hidden") !== "true" && attr("src")) {
       await mixUnder(voice, join(dir, attr("src")!), Number(attr("data-media-start") ?? 0), duration, out);
     } else await copyFile(voice, out);
@@ -402,10 +417,10 @@ export async function exportPreviews(dirs: string[], finalDir: string, log: (lin
   return files;
 }
 
-/** Fit a landscape render across a 1080×1920 reel, centred on `bg`, in place. */
-export async function toReel(file: string, bg: string): Promise<void> {
+/** Scale a 9:16 render drawn larger than a reel down to 1080×1920, in place. */
+export async function toReel(file: string): Promise<void> {
   const tmp = file.replace(/\.mp4$/, ".reel.mp4");
-  await run("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", `scale=1080:-2:flags=lanczos,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=${bg}`,
+  await run("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", "scale=1080:1920:flags=lanczos",
     "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", tmp]);
   await rename(tmp, file);
 }
