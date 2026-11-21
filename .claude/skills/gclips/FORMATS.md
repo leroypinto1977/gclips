@@ -14,7 +14,8 @@ format 8. The edit, the words and their timing never change. The format sets:
   reference pages, in free Google fonts matched to them.
 - **Colour grade:** none, black and white, warm, cool, moody or sepia.
 - **Accent colour:** for the motion graphics, the progress bar and title pills.
-- **Title:** every format shows one for the whole reel: a 5–8 word line that
+- **Title:** every format opens on one for its first 2 seconds, then the
+  English captions take over: a 5–8 word line that
   sums up the reel. The format picks which of its five wordings (question,
   claim, number, callout, warning) and how it is drawn (plain, white box, accent
   pill, or the page's own fonts).

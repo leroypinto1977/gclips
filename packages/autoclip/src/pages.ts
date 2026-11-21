@@ -34,6 +34,9 @@ export type CaptionLook = {
   rowColors?: string[];
   /** A line with any keyword is set wholly in the keyword tier: emphasis phrases, not single words. */
   phrase?: boolean;
+  /** The caption fonts, in place of the style's: the primary font for the words, the secondary for keywords. */
+  lead?: Tier;
+  punch?: Tier;
   /** The tier for lines with no keyword, when the page sets those apart (a third font). */
   plain?: Tier;
   /** How keywords come in, over the line's own reveal. track: letters close up from wide spacing. */
@@ -63,8 +66,6 @@ export type TitleLook = {
   align: "center" | "right";
   /** A box behind the title (a CSS colour). */
   box?: string;
-  /** Seconds it stays; the whole reel when absent (a lower-third that leaves). */
-  until?: number;
   /** Wrap within this width, lines balanced; with `fit`, shrink each tier to one line within it. */
   maxW?: number;
   fit?: boolean;
@@ -97,7 +98,7 @@ export const PAGES: Record<number, FormatDef> = {
   31: P("prediction", "photo", "prediction", "none", "claim", 0, { box: band, captions: { y: 1234, inline: true, reveal: "cut" }, title: { lead: t(f.anton, 400, 61, "#FFFFFF", { ...caps, ...flat }), stack: false, y: 500, align: "center", maxW: 760, lh: 1.2 } }),
   32: P("townhall", "wide", "townhall", "none", "callout", 1, {
     captions: { y: 735, inline: true, reveal: "cut", phrase: true, punchIn: "track" },
-    // The reference's white lower-third, moved to the band above the picture and kept for the whole reel.
+    // The reference's white lower-third, moved to the band above the picture.
     title: { lead: t(f.montserrat, 800, 84, "#111111", caps), stack: false, y: 960, align: "center", box: "#FFFFFF", maxW: 1700, lh: 1.15, band: true },
   }),
   33: P("glow", "tall", "neon", "none", "question", 2, {
@@ -149,7 +150,7 @@ export const PAGES: Record<number, FormatDef> = {
     title: top(t(times, 400, 56, "#FBFBFA", { tracking: 0.035, shadow: "0 1px 4px rgba(0,0,0,0.5)" }), t(f.pinyon, 400, 112, "#FFFFFF", { shadow: "0 1px 4px rgba(0,0,0,0.5)" })),
   }),
   44: P("reflect", "wide", "coach", "sepia", "question", 1, {
-    captions: "none",
+    captions: { x: 1300, y: 790, join: 4, reveal: "word", lead: t(F.clausten, 400, 104, C.cream, shade), punch: t(F.autography, 400, 200, C.yellow, shade) },
     title: { lead: t(F.clausten, 400, 96, C.cream, shade), punch: t(F.autography, 400, 220, C.yellow, shade), stack: true, y: 840, align: "right", margin: 120 },
   }),
   // Two colours only: cream, and yellow for the keywords and the phrase being said.
@@ -163,21 +164,21 @@ export const PAGES: Record<number, FormatDef> = {
   }),
   47: P("verse", "framed", "cinema", "none", "claim", 1, {
     box: box(0, 376, 1080, 1340),
-    captions: "none",
+    captions: { y: 1760, join: 4, reveal: "word", lead: t(F.poppins, 600, 46, C.cream, caps), punch: t(F.autography, 400, 120, C.tan) },
     title: { lead: t(F.poppins, 600, 46, C.cream, caps), punch: t(F.autography, 400, 150, C.tan), stack: false, y: 310, align: "center", maxW: 1000, lh: 1.05 },
   }),
   48: P("signs", "square", "cinema", "mono", "number", 2, {
     box: box(0, 513, 1080, 1080),
-    captions: "none",
+    captions: { y: 1650, join: 4, reveal: "word", lead: t(F.inter, 600, 50, C.cream, flat), punch: t(F.palisade, 400, 110, C.orange, flat) },
     title: { lead: t(F.inter, 600, 52, C.cream, flat), punch: t(F.palisade, 400, 150, C.orange, flat), stack: true, y: 400, align: "center", maxW: 1000, fit: true },
   }),
   49: P("evolve", "framed", "cinema", "moody", "question", 0, {
     box: box(0, 366, 1080, 1287),
-    captions: "none",
+    captions: { y: 1320, join: 4, reveal: "word", lead: t(F.inter, 900, 50, C.cream, { ...caps, tracking: -0.04, ...shade }), punch: t(F.roundhand, 700, 96, C.yellow, shade) },
     title: { lead: t(F.inter, 900, 52, C.cream, { ...caps, tracking: -0.04, ...shade }), punch: t(F.roundhand, 700, 120, C.yellow, shade), stack: true, y: 1352, align: "center", maxW: 1000, fit: true },
   }),
   50: P("grow", "crop", "cinema", "mono", "warning", 1, {
-    captions: "none",
+    captions: { y: 1340, join: 4, reveal: "word", lead: t(F.europa, 700, 56, C.cream, { ...caps, ...shade }), punch: t(F.priestacy, 400, 120, C.orange, shade) },
     title: { lead: t(F.priestacy, 400, 140, C.cream, flat), punch: t(F.europa, 700, 120, C.orange, { ...caps, ...flat }), stack: true, y: 1430, align: "center", maxW: 1000, fit: true, lh: 1.3 },
   }),
   51: P("screen", "crop", "screen", "none", "question", 2, {

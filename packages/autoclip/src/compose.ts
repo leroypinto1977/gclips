@@ -102,7 +102,7 @@ export async function reelProps(c: Candidate, format?: number) {
     /** The page format's caption and title treatment, and the colour around its picture. */
     look: format ? FORMATS[format].look : undefined, box: format ? FORMATS[format].look?.box : undefined, bg: (format && FORMATS[format].look?.bg) || "black",
   };
-  return { props, bgm, energy };
+  return { props, bgm: [bgm, ...data.bgmAlts], energy };
 }
 
 /** The Remotion bundle that draws reels, served from the folder holding the cuts. */

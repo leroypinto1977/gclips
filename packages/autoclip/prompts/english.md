@@ -100,7 +100,8 @@ Rules:
   shot holds for 1.5 s (they end at the next camera change). Never invent
   numbers or names. Across one video's reels, keep each template to two reels
   at most, give no two reels the same set, and vary `accent`.
-- `titles`: the reel's title, shown on every reel for its whole length. It
+- `titles`: the reel's title, shown on every reel for its first 2 seconds,
+  before the captions start. It
   is a short line that sums up the whole reel, the gist of what is being
   talked about, so a viewer knows what the reel is about before it plays:
   five to eight words (render rejects anything else), English, sentence

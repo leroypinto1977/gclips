@@ -159,12 +159,14 @@ export function applyFormat(base: CaptionsData, n: number): CaptionsData {
   const f = FORMATS[n];
   const title = FALLBACK[f.title].map((a) => base.titles[a]).find(Boolean) ?? "";
   const tracks = [base.bgm, ...base.bgmAlts];
+  const pick = tracks[Math.min(f.music, tracks.length - 1)];
   return {
     ...base,
     frame: f.frame, style: f.style, grade: f.grade, accent: f.accent,
     title, titleStyle: f.titleStyle, punchAccent: f.punchAccent, progress: f.progress,
     graphics: (f.density === "none" ? [] : f.density === "light" ? base.graphics.slice(0, 1) : base.graphics).map((g) => sibling(g, n)),
-    bgm: tracks[Math.min(f.music, tracks.length - 1)],
+    // The format's track first; the clip's other tracks stay behind it in case a sheet link has died.
+    bgm: pick, bgmAlts: tracks.filter((t) => t !== pick),
     hook: "",
   };
 }

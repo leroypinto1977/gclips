@@ -121,6 +121,8 @@ type Props = Awaited<ReturnType<typeof reelProps>>["props"];
  * When a phrase stops showing: held up to 0.7 s across a pause so captions do not blink, and never past the
  * next phrase's start, so two captions are never on screen at once (word timings can run into the next phrase).
  */
+/** How long a reel's title shows before the captions start. */
+const TITLE_SECS = 2;
 const until = (lines: Line[], i: number) => Math.min(lines[i + 1]?.start ?? Infinity, lines[i].end + 0.7);
 
 /** One reel's HyperFrames project: index.html over the picture render, with fonts and music in assets/. */
@@ -139,7 +141,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   const accent = ACCENTS[props.accent];
   const style: { lead: Tier; punch: Tier; hook: Tier; align: "center" | "left" } = STYLES[props.style];
   // A format can set the keywords in its accent colour instead of the style's own.
-  const s = props.punchAccent ? { ...style, punch: { ...style.punch, color: accent, gradient: undefined } } : style;
+  const s0 = props.punchAccent ? { ...style, punch: { ...style.punch, color: accent, gradient: undefined } } : style;
+  // A format can set its captions in its own font pairing.
+  const s = { ...s0, lead: cap?.lead ?? s0.lead, punch: cap?.punch ?? s0.punch };
   await mkdir(join(dir, "assets", "fonts"), { recursive: true });
   await copyFile(picture, join(dir, "assets", "picture.mp4"));
   const musicFile = `music${extname(music.file)}`;
@@ -156,7 +160,11 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   // A page format can join phrases into subtitle lines, or show no captions at all.
   // Each word keeps the end of the phrase it was said in, for the highlight reveal.
   const said = new Map(lines.flatMap((l) => l.words.map((w) => [w, l.end] as const)));
-  const shown = !cap ? [] : cap.join ? joinLines(lines, cap.join) : lines;
+  // The title has the opening seconds to itself; captions take over once it has gone.
+  const titleAt = hook ? 2.5 : 0;
+  const capsFrom = title ? titleAt + TITLE_SECS : 0;
+  const all = !cap ? [] : cap.join ? joinLines(lines, cap.join) : lines;
+  const shown = all.filter((_, i) => until(all, i) > capsFrom + 0.3).map((l) => (l.start < capsFrom ? { ...l, start: capsFrom } : l));
   const inline = cap?.inline ?? !!cap?.join;
   const typeOn = (id: string, len: number, at: number) =>
     tweens.push(`tl.fromTo("#${id}", { clipPath: "inset(-20% 100% -20% 0)" }, { clipPath: "inset(-20% 0% -20% 0)", duration: ${n(Math.max(0.08, len * 0.035))}, ease: "none" }, ${n(at)});`);
@@ -226,9 +234,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   if (pageTitle) {
     const tag = pageTitle.stack ? "div" : "span";
     titleHtml = runs.map((r) => `<${tag} class="${r.punch ? "tp" : "tl"}">${esc(r.words.join(" "))}</${tag}>`).join(pageTitle.stack ? "" : " ");
-    const len = pageTitle.until ? Math.min(pageTitle.until, duration) : duration;
+    const len = Math.min(TITLE_SECS, duration);
     tweens.push(`tl.fromTo("#ptitle .tb", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);`);
-    if (pageTitle.until) tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
+    tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
     titleHtml = `<div id="ptitle" class="clip${pageTitle.band ? " band" : ""}" data-start="0" data-duration="${n(len)}" data-track-index="6"><div class="tb">${titleHtml}</div></div>`;
   }
   const pt = pageTitle;
@@ -258,9 +266,11 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       `tl.to("#hook .card", { opacity: 0, y: -40, duration: 0.4, ease: "power2.in" }, 2.1);`,
     );
   }
-  // A format's title stays above the picture for the whole reel (after the hook card, if there is one).
-  const titleAt = hook ? 2.5 : 0;
-  if (title && !pageTitle) tweens.push(`tl.fromTo("#title .t", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${n(titleAt + 0.1)});`);
+  // The title opens the reel (after the hook card, if there is one) for TITLE_SECS, then fades for the captions.
+  if (title && !pageTitle) tweens.push(
+    `tl.fromTo("#title .t", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${n(titleAt + 0.1)});`,
+    `tl.to("#title .t", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(capsFrom - 0.45)});`,
+  );
   if (props.progress) tweens.push(`tl.fromTo("#progress .fillbar", { scaleX: 0 }, { scaleX: 1, duration: ${n(duration)}, ease: "none" }, 0);`);
   const progressY = frame === "crop" ? 270 : place(frame, segments[0]).box.top;
 
@@ -310,7 +320,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       <audio id="music" class="clip" data-start="0" data-duration="${n(duration)}" data-track-index="1" data-media-start="${n(music.start)}" data-volume="0.3" data-fade-in="0.6" data-fade-out="1.5" src="assets/${musicFile}"></audio>
       ${hook ? `<div id="hook" class="clip" data-start="0" data-duration="2.5" data-track-index="4"><div class="card">${esc(hook)}</div></div>` : ""}
       ${titleHtml}
-      ${title && !pageTitle ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(duration - titleAt)}" data-track-index="6"><div class="t ${props.titleStyle}"><span>${runs.map((r) => r.punch ? `<span class="tp">${esc(r.words.join(" "))}</span>` : esc(r.words.join(" "))).join(" ")}</span></div></div>` : ""}
+      ${title && !pageTitle ? `<div id="title" class="clip" data-start="${n(titleAt)}" data-duration="${n(Math.min(TITLE_SECS, duration - titleAt))}" data-track-index="6"><div class="t ${props.titleStyle}"><span>${runs.map((r) => r.punch ? `<span class="tp">${esc(r.words.join(" "))}</span>` : esc(r.words.join(" "))).join(" ")}</span></div></div>` : ""}
       ${gfx.join("\n      ")}
       ${captions.join("\n      ")}
       <div id="warm" aria-hidden="true"><span class="lead">Aa</span><span class="punch">Aa</span>${cap?.plain ? '<span class="plain">Aa</span>' : ""}<span class="card">Aa</span></div>
@@ -374,6 +384,15 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
  */
 export async function buildPreviews(candidates: Candidate[], reelsDir: string, previewDir: string, log: (line: string) => void, formats: number[] = []): Promise<string[]> {
   const serveUrl = await bundleReel(reelsDir, log);
+  // The bundle copies every cut in the reels folder (a gigabyte or more): never leave it behind in the temp folder.
+  try {
+    return await previews(candidates, serveUrl, previewDir, log, formats);
+  } finally {
+    await rm(serveUrl, { recursive: true, force: true });
+  }
+}
+
+async function previews(candidates: Candidate[], serveUrl: string, previewDir: string, log: (line: string) => void, formats: number[]): Promise<string[]> {
   const dirs: string[] = [];
   const used: Parameters<typeof varietyWarnings>[0] = [];
   const styles = new Set<Style>();
@@ -387,7 +406,7 @@ export async function buildPreviews(candidates: Candidate[], reelsDir: string, p
     const picture = f ? `${stem(c)}.picture-${props.frame}.mp4` : `${stem(c)}.picture.mp4`;
     await renderReel(c, serveUrl, props, picture, log);
     // A format's track first, then the clip's own if that one cannot be fetched.
-    const music = await clipMusic(c, f ? [bgm, (await reelProps(c)).bgm] : bgm, energy, props.duration, log);
+    const music = await clipMusic(c, bgm, energy, props.duration, log);
     await writeProject(props, dir, picture, music);
     log(`preview #${c.rank}${f ? ` in ${formatDir(f)}` : ""}: ${dir}`);
     dirs.push(dir);
