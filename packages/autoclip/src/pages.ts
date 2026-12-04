@@ -1,5 +1,5 @@
 /**
- * Formats 31–56: page looks rebuilt from 26 reference reels the team picked
+ * Formats 31–57: page looks rebuilt from 27 reference reels the team picked
  * (FORMATS.md lists each one's source). Each keeps its reference's layout,
  * caption type, title treatment and grade; pages whose reference had no title
  * get one in their own fonts, since every reel carries a title. Not copied: the pages' logos,
@@ -21,9 +21,10 @@ export type CaptionLook = {
    * word: each word as it is said; line: the whole line fades in; cut: the whole line, no animation;
    * type: each word typed on left to right as it is said; grey: each word fades in from grey;
    * karaoke: the line shows dim and lights up word by word; highlight: the line shows white and the
-   * phrase being said takes the block's colour (`cycle`) and grows.
+   * phrase being said takes the block's colour (`cycle`) and grows; blur: the line cuts in, and each keyword stays hidden
+   * until it is said, then blurs in from grey (opacity .25 → 1, blur 10 → 0, grey → its colour, 14 px rise, 0.2 s).
    */
-  reveal?: "word" | "line" | "cut" | "type" | "grey" | "karaoke" | "highlight";
+  reveal?: "word" | "line" | "cut" | "type" | "grey" | "karaoke" | "highlight" | "blur";
   /** Join a chunk's short phrases into subtitle lines of up to this many words. */
   join?: number;
   /** All words on one row, keywords in their tier inline (the default when `join` is set). */
@@ -63,7 +64,9 @@ export type TitleLook = {
   stack: boolean;
   /** Centre of the title block in canvas pixels. */
   y: number;
-  align: "center" | "right";
+  align: "center" | "right" | "left";
+  /** The title stays up for the whole reel (a title bar), and the captions start at once. */
+  hold?: boolean;
   /** A box behind the title (a CSS colour). */
   box?: string;
   /** Wrap within this width, lines balanced; with `fit`, shrink each tier to one line within it. */
@@ -71,7 +74,7 @@ export type TitleLook = {
   fit?: boolean;
   /** Line height of a wrapped title. */
   lh?: number;
-  /** Right margin of a right-aligned title. */
+  /** Right margin of a right-aligned title; left margin of a left-aligned one. */
   margin?: number;
   /** On a landscape design: in the reel's band above the picture, `y` in reel-canvas pixels (the design's width by 16:9 of it). */
   band?: boolean;
@@ -208,6 +211,15 @@ export const PAGES: Record<number, FormatDef> = {
   56: P("mastermind", "crop", "mastermind", "none", "number", 1, {
     title: top(t(F.sf, 600, 48, C.cream, shade), t(F.priestacy, 400, 112, C.tan, shade)),
     captions: { y: 1168, reveal: "word", punchBox: C.red, punchBoxSize: [680, 124], punchIn: "wipe" },
+  }),
+  // The GOAT ad layout (the goat-ad-editor skill, measured from the team's own ad B3846): a black canvas, a bold
+  // title bar held for the whole reel with its closing words in red, the picture in a 1080×832 window below it,
+  // and every caption centred in the black under the window: small SF Pro Light lines that cut in, keywords in big
+  // SF Pro Bold that blur in from grey as they are said. Nothing is ever drawn on the picture.
+  57: P("goatad", "framed", "goatad", "none", "question", 0, {
+    box: box(0, 547, 1080, 832),
+    captions: { y: 1388, reveal: "blur" },
+    title: { lead: t(F.sf, 700, 51, "#FFFFFF", { tracking: -0.01, ...flat }), punch: t(F.sf, 700, 51, "#C30102", { tracking: -0.01, ...flat }), stack: false, y: 506, align: "left", margin: 67, maxW: 946, fit: true, hold: true },
   }),
 };
 

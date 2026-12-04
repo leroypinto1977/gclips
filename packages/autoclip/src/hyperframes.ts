@@ -162,7 +162,8 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   const said = new Map(lines.flatMap((l) => l.words.map((w) => [w, l.end] as const)));
   // The title has the opening seconds to itself; captions take over once it has gone.
   const titleAt = hook ? 2.5 : 0;
-  const capsFrom = title ? titleAt + TITLE_SECS : 0;
+  // A held title (a title bar) stays up the whole reel, so the captions need not wait for it.
+  const capsFrom = title && !pageTitle?.hold ? titleAt + TITLE_SECS : 0;
   const all = !cap ? [] : cap.join ? joinLines(lines, cap.join) : lines;
   const shown = all.filter((_, i) => until(all, i) > capsFrom + 0.3).map((l) => (l.start < capsFrom ? { ...l, start: capsFrom } : l));
   const inline = cap?.inline ?? !!cap?.join;
@@ -183,6 +184,13 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
       else if (into === "brighten") tweens.push(`tl.fromTo("#${id}", { filter: "brightness(0.45)" }, { filter: "brightness(1)", duration: 0.4, ease: "power2.out" }, ${n(w.start)});`);
       else if (into === "wipe") {} // the keyword row wipes in as a whole, below
       else if (reveal === "type") typeOn(id, w.w.length, w.start);
+      else if (reveal === "blur") {
+        // Lead words cut in with the line; a keyword is hidden until it is said, then blurs in from grey.
+        if (w.punch) tweens.push(
+          `tl.set("#${id}", { opacity: 0 }, 0);`,
+          `tl.fromTo("#${id}", { opacity: 0.25, y: 14, filter: "blur(10px)", color: "#a9a9a9" }, { opacity: 1, y: 0, filter: "blur(0px)", color: "${color ?? tier.color}", duration: 0.2, ease: "power2.out", immediateRender: false }, ${n(w.start)});`,
+        );
+      }
       else if (reveal === "grey") tweens.push(`tl.fromTo("#${id}", { opacity: 0, y: 6, color: "#808080" }, { opacity: 1, y: 0, color: "${color ?? tier.color}", duration: 0.25, ease: "power2.out" }, ${n(w.start)});`);
       else if (reveal === "highlight") tweens.push(
         // The phrase grows in font size, not scale, so the row makes room for it.
@@ -234,9 +242,9 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
   if (pageTitle) {
     const tag = pageTitle.stack ? "div" : "span";
     titleHtml = runs.map((r) => `<${tag} class="${r.punch ? "tp" : "tl"}">${esc(r.words.join(" "))}</${tag}>`).join(pageTitle.stack ? "" : " ");
-    const len = Math.min(TITLE_SECS, duration);
+    const len = pageTitle.hold ? duration : Math.min(TITLE_SECS, duration);
     tweens.push(`tl.fromTo("#ptitle .tb", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);`);
-    tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
+    if (!pageTitle.hold) tweens.push(`tl.to("#ptitle .tb", { opacity: 0, duration: 0.4, ease: "power2.in" }, ${n(len - 0.45)});`);
     titleHtml = `<div id="ptitle" class="clip${pageTitle.band ? " band" : ""}" data-start="0" data-duration="${n(len)}" data-track-index="6"><div class="tb">${titleHtml}</div></div>`;
   }
   const pt = pageTitle;
@@ -245,7 +253,7 @@ async function writeProject(props: Props, dir: string, picture: string, music: {
     cap?.plain ? `.plain { ${tierCss(cap.plain)} }` : "",
     cap?.box ? `.caption .row { background: ${cap.box}; padding: 8px 14px 6px; border-radius: 6px; }` : "",
     cap?.punchBox ? `.caption .punch { background: ${cap.punchBox}; padding: 4px 18px 2px; ${cap.punchBoxSize ? `width: ${cap.punchBoxSize[0]}px; height: ${cap.punchBoxSize[1]}px; align-items: center; justify-content: center;` : ""} }` : "",
-    pt ? `#ptitle { position: absolute; left: 0; width: ${W}px; top: ${pt.y}px; transform: translateY(-50%); display: flex; justify-content: ${pt.align === "right" ? "flex-end" : "center"}; padding: 0 ${pt.align === "right" ? (pt.margin ?? 90) : 60}px; }
+    pt ? `#ptitle { position: absolute; left: 0; width: ${W}px; top: ${pt.y}px; transform: translateY(-50%); display: flex; justify-content: ${pt.align === "right" ? "flex-end" : pt.align === "left" ? "flex-start" : "center"}; padding: 0 ${pt.align === "center" ? 60 : (pt.margin ?? 90)}px; }
       #ptitle .tb { ${tierCss(pt.lead, false)} max-width: ${pt.maxW ?? W - 160}px; text-align: ${pt.align}; line-height: ${pt.lh ?? 1.08}; text-wrap: balance; ${pt.box ? `background: ${pt.box}; padding: 10px 15px;` : ""} }
       ${pt.fit ? "#ptitle .tb, #ptitle .tl, #ptitle .tp { white-space: nowrap; }" : ""}
       #ptitle .tl { ${tierCss(pt.lead, false)} ${pt.box ? "text-shadow: none;" : ""} ${pt.lh ? `line-height: ${pt.lh};` : ""} }

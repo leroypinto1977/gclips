@@ -43,7 +43,7 @@ export type FormatDef = {
   progress: boolean;
   /** Which of the clip's tracks: 0 its `bgm`, 1 and 2 its `bgmAlts`. */
   music: 0 | 1 | 2;
-  /** The page formats' (31–56) own caption and title treatment. */
+  /** The page formats' (31–57) own caption and title treatment. */
   look?: PageLook;
 };
 
@@ -53,7 +53,7 @@ const F = (name: string, frame: Frame, style: Style, grade: Grade, accent: Accen
 /**
  * The formats. No two share fonts, layout and grade, and neighbours differ in
  * title angle and track, so pages posting one clip stay distinct. 1–30 are
- * built from the style bank; 31–56 rebuild reference pages (src/pages.ts).
+ * built from the style bank; 31–57 rebuild reference pages (src/pages.ts).
  */
 export const FORMATS: Record<number, FormatDef> = {
   1: F("clean", "tall", "minimal", "none", "lime", "claim", "plain", false, "light", false, 0),

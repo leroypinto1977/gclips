@@ -41,7 +41,7 @@ Open Claude Code in any folder and type one of these, or just ask in plain words
 | `/gclips <link> 10` | Ten reels: Claude's own top five are named `planned-…`, the extras `extra-…` |
 | `/gclips preview <link or file>` | Each reel opens in the HyperFrames preview, where you can watch it and edit the captions, timings and music |
 | `/gclips export` | Renders the previewed reels as you left them |
-| `/gclips <link> 10 formats 1,2,3,4,8` | Ten reels, each in page formats 1, 2, 3, 4 and 8: one folder per format (the 56 formats are in `.claude/skills/gclips/FORMATS.md`) |
+| `/gclips <link> 10 formats 1,2,3,4,8` | Ten reels, each in page formats 1, 2, 3, 4 and 8: one folder per format (the 57 formats are in `.claude/skills/gclips/FORMATS.md`; 57 is the GOAT ad title-bar layout) |
 | `/gclips ask` | A few questions first: how many reels, finished or preview, caption style, length |
 
 Finished reels are saved in `~/gclips/<video>/final/`. The first run downloads
