@@ -6,11 +6,11 @@ on the page that posts format 3, and in format 8 on the page that posts
 format 8. The edit, the words and their timing never change. The format sets:
 
 - **Layout:** a 4:5 picture, a rounded card, full-bleed, the whole shot on
-  black, or the whole shot over a blurred copy of itself. Formats 31–56 add a
+  black, or the whole shot over a blurred copy of itself. Formats 31–57 add a
   photo band, a square, a lower 4:5 picture, landscape 16:9, 4:3, and a rounded
   landscape card on a colour.
 - **Caption fonts:** formats 1–30 use the eight styles in the bank
-  (`remotion/styles.ts`). Formats 31–56 use the styles rebuilt from the
+  (`remotion/styles.ts`). Formats 31–57 use the styles rebuilt from the
   reference pages, in free Google fonts matched to them.
 - **Colour grade:** none, black and white, warm, cool, moody or sepia.
 - **Accent colour:** for the motion graphics, the progress bar and title pills.
@@ -124,7 +124,7 @@ No two formats share fonts, layout and grade (a test checks this). Changing a
 format changes that page's look for every future clip, so add new formats at
 the end (57, 58, …) rather than editing one a page already uses.
 
-## Formats 31–56: rebuilt from reference pages
+## Formats 31–57: rebuilt from reference pages
 
 Each one rebuilds one reference reel the team picked (November 2026): its
 layout, caption type, title treatment and grade, set in `src/pages.ts`. They
@@ -135,7 +135,9 @@ speaker). Fonts, sizes, colours and positions were measured from each
 reference; where a page's font is not free (Gilroy, Krisha, Berlin Sans,
 Autography, the condensed Didones) the closest free font stands in. All export
 as 1080×1920 reels: the landscape and 4:3 designs sit whole in the middle on
-the page's background. Every one shows a title: where the reference had none,
+the page's background. Format 57 is the team's own ad layout (the goat-ad-editor
+skill): its title is a title bar held for the whole reel, so its captions start at
+once, and no text is ever drawn on the picture. Every one shows a title: where the reference had none,
 it is set in the page's own fonts, at the top of a full-frame picture or in
 the band above a landscape one. Titles in two tiers show the title's `*marked*` closing words big
 under the rest (the last two words when nothing is marked). The title-only
@@ -178,3 +180,4 @@ Autography, Palisade, Priestacy, Roundhand) and the Mac's font folders (SF Pro).
 | 54 | diary | alfredjoshua_official DdoZQznpV8o | full-bleed | Clausten cream subtitles, keywords Roundhand burnt orange | question, Clausten over Roundhand burnt orange, top | none |
 | 55 | drive | alfredjoshua_official Ddq9wlhzJog | rounded landscape card on near-black green | Plus Jakarta Sans sage in a background-coloured notch; keyword lines in caps | callout, Times (Tinos) caps, keywords red, in the band above the card | none |
 | 56 | mastermind | alfredjoshua_official DbvSpjDJNW6 | full-bleed | SF Pro word by word; keywords Priestacy on a fixed palette-red box that wipes in | number, SF Pro over Priestacy tan, top | none |
+| 57 | goatad | the team's own ad B3846 (goat-ad-editor skill) | 1080×832 window from y 547 on black | SF Pro Light 55 white, centred in the black under the window, cut in; keywords SF Pro Bold 118 white, hidden until said, then blur in from grey (0.2 s) | question, SF Pro Bold 51 left-aligned at x 67 above the window, closing words red #C30102, held the whole reel | none |

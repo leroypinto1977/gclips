@@ -154,7 +154,7 @@ export const STYLES = {
     align: "center", top: "58%",
     hook: { family: `"Europa Grotesk SH", "Europa Grotesk SH Bold", "${f.archivo}"`, weight: 700, size: 64, upper: true, color: "#141414" },
   },
-  // The page formats' caption looks (formats 31–56, src/pages.ts), each after one reference page.
+  // The page formats' caption looks (formats 31–57, src/pages.ts), each after one reference page.
   ...pageStyles(),
 } satisfies Record<string, StyleDef>;
 
@@ -209,6 +209,8 @@ function pageStyles() {
     drive: S(t(jakarta, 400, 58, "#B0C4A8", flat), t(jakarta, 800, 80, "#B0C4A8", { ...caps, ...flat })),
     // 56: SF Pro word by word; keywords in Priestacy on the palette's red box.
     mastermind: S(t(P.sf, 600, 48, C.cream, shade), t(P.priestacy, 400, 104, C.cream, flat)),
+    // 57: the GOAT ad framed layout (goat-ad-editor skill): SF Pro Light subtitles under the picture, keywords SF Pro Bold blurring in.
+    goatad: S(t(P.sf, 300, 55, "#FFFFFF", { tracking: -0.01, ...flat }), t(P.sf, 700, 118, "#FFFFFF", { tracking: -0.035, ...flat })),
   };
 }
 

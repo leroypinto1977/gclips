@@ -1,6 +1,6 @@
 ---
 name: gclips
-description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in English (translated from the Tamil) in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later, and can render every reel in numbered page formats (1–56; 31–56 rebuilt from the team's reference pages). Use when the user types /gclips, mentions gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments (in any wording, e.g. "get me 15 viral reels from this"), asks for reels in formats ("formats 1, 2, 3 and 8"), asks to preview or export reels, or asks to rescore or tune the picks.
+description: GOAT's podcast clipping system. Turns a YouTube podcast link or a video file into finished 1080×1920 Instagram Reels the way a content strategist would: finds hooks, bodies and payoffs, scores them on the GOAT framework, cuts dead air, frames and captions them in English (translated from the Tamil) in the team's clipping look, and scores them with BGM from the team's bank, with Claude Code itself doing the judging. Can stop at an editable HyperFrames preview and export later, and can render every reel in numbered page formats (1–57; 31–57 rebuilt from the team's reference pages, 57 the GOAT ad title-bar layout). Use when the user types /gclips, mentions gclips, pastes a YouTube URL or a video file and wants clips, reels or viral moments (in any wording, e.g. "get me 15 viral reels from this"), asks for reels in formats ("formats 1, 2, 3 and 8"), asks to preview or export reels, or asks to rescore or tune the picks.
 argument-hint: <link or file> [n] [formats 1,2,3] | preview <link or file> [n] | export [video-id] | ask [link or file]
 ---
 
@@ -76,7 +76,7 @@ run QUALITY_CONTROL on the finals and hand over.
 | [EDITING_FRAMEWORK.md](EDITING_FRAMEWORK.md) | The clipping look, frames, styles, pacing |
 | [MOTION_BANK.md](MOTION_BANK.md) | Motion graphics: the analysis, the 16 templates, how to vary them across reels |
 | [BGM_BANK.md](BGM_BANK.md) | The team's music bank (snapshot of every row) and how to choose from it |
-| [FORMATS.md](FORMATS.md) | The 56 numbered page formats (31–56 rebuilt from reference pages), how to ask for them, why titles and tracks vary |
+| [FORMATS.md](FORMATS.md) | The 57 numbered page formats (31–57 rebuilt from reference pages; 57 the GOAT ad layout), how to ask for them, why titles and tracks vary |
 | [QUALITY_CONTROL.md](QUALITY_CONTROL.md) | The checklist before anything is handed over |
 
 Read the first four before scoring a video, EDITING and BGM_BANK before

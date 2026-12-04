@@ -2,19 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FORMATS, applyFormat, parseFormats, Captions } from "./formats.ts";
 
-test("formats: fifty-six, numbered 1–56, no two share fonts, layout and grade", () => {
+test("formats: fifty-seven, numbered 1–57, no two share fonts, layout and grade", () => {
   const ns = Object.keys(FORMATS).map(Number);
-  assert.deepEqual(ns, Array.from({ length: 56 }, (_, k) => k + 1));
+  assert.deepEqual(ns, Array.from({ length: 57 }, (_, k) => k + 1));
   const looks = ns.map((n) => `${FORMATS[n].style}/${FORMATS[n].frame}/${FORMATS[n].grade}`);
   assert.equal(new Set(looks).size, looks.length, "two formats share a look");
-  assert.equal(new Set(ns.map((n) => FORMATS[n].name)).size, 56, "names are unique");
+  assert.equal(new Set(ns.map((n) => FORMATS[n].name)).size, 57, "names are unique");
 });
 
 test("parseFormats: lists, ranges and all", () => {
   assert.deepEqual(parseFormats("1,2,3,4,8"), [1, 2, 3, 4, 8]);
   assert.deepEqual(parseFormats("3-5, 8"), [3, 4, 5, 8]);
-  assert.equal(parseFormats("all").length, 56);
-  assert.throws(() => parseFormats("57"), /no format 57/);
+  assert.equal(parseFormats("all").length, 57);
+  assert.throws(() => parseFormats("58"), /no format 58/);
 });
 
 test("titles: every format has one, a 5–8 word gist", () => {
